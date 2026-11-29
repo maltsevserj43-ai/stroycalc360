@@ -1,61 +1,63 @@
-import 'package:flutter/material.dart';
+import 'package:flutter/material.dart'; 
 import 'dart:math';
+import 'save_dialog.dart'; 
+import '../models.dart'; 
+import '../storage.dart'; 
+import 'package:uuid/uuid.dart';
 
-class CircleScreen extends StatefulWidget {
-  const CircleScreen({super.key});
+double parseNum(String text) => text.isEmpty ? 0 : double.tryParse(text.replaceAll(',', '.')) ?? 0;
 
-  @override
-  State<CircleScreen> createState() => _CircleScreenState();
+class CircleScreen extends StatefulWidget { 
+  final String? roomId; 
+  final HistoryItem? editItem; 
+  const CircleScreen({super.key, this.roomId, this.editItem}); 
+  
+  @override 
+  State<CircleScreen> createState() => _CircleScreenState(); 
 }
 
-class _CircleScreenState extends State<CircleScreen> {
-  final TextEditingController _radiusController = TextEditingController();
-  String _result = '';
+class _CircleScreenState extends State<CircleScreen> { 
+  final _a = TextEditingController(); 
+  String _res = ''; 
+  List<MaterialItem> _m = [];
 
-  void _calculateArea() {
-    final radius = double.tryParse(_radiusController.text) ?? 0;
-    final area = pi * radius * radius;
-    setState(() {
-      _result = 'Площадь: ${area.toStringAsFixed(2)} м²';
-    });
+  void _save() async { 
+    if (_res.isEmpty) return; 
+    if (widget.roomId != null) { 
+      await Storage.saveHistory(HistoryItem(id: const Uuid().v4(), roomId: widget.roomId!, calculatorName: 'Круг', resultText: _res, date: DateTime.now().toString().substring(0, 16), inputs: {}, materials: _m)); 
+      if (mounted) Navigator.pop(context); 
+    } else { 
+      showSaveDialog(context, 'Круг', _res, {}, _m); 
+    } 
   }
 
-  @override
+  @override 
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('Площадь круга'),
-        backgroundColor: Colors.green,
-        foregroundColor: Colors.white,
-      ),
+      appBar: AppBar(title: const Text('Круг')), 
       body: Padding(
-        padding: const EdgeInsets.all(20.0),
+        padding: const EdgeInsets.all(16), 
         child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            TextField(
-              controller: _radiusController,
-              keyboardType: TextInputType.number,
-              decoration: const InputDecoration(labelText: 'Радиус (м)', border: OutlineInputBorder()),
-            ),
-            const SizedBox(height: 20),
+            TextField(controller: _a, decoration: const InputDecoration(labelText: 'Радиус')), 
+            const SizedBox(height: 16),
             ElevatedButton(
-              onPressed: _calculateArea,
-              style: ElevatedButton.styleFrom(
-                backgroundColor: Colors.green,
-                foregroundColor: Colors.white,
-                minimumSize: const Size(double.infinity, 50),
-              ),
-              child: const Text('Рассчитать', style: TextStyle(fontSize: 18)),
+              onPressed: () => setState(() { 
+                double q = pi * parseNum(_a.text) * parseNum(_a.text); 
+                _res = 'Площадь: ${q.toStringAsFixed(2)} м²'; 
+                _m = [MaterialItem(name: 'Площадь', qty: q, unit: 'м²')]; 
+              }), 
+              child: const Text('Рассчитать')
             ),
-            const SizedBox(height: 20),
-            Text(
-              _result,
-              style: const TextStyle(fontSize: 24, fontWeight: FontWeight.bold, color: Colors.green),
-            ),
-          ],
-        ),
-      ),
-    );
+            const SizedBox(height: 20), 
+            Text(_res, style: const TextStyle(fontSize: 20, color: Colors.blue, fontWeight: FontWeight.bold)),
+            if (_res.isNotEmpty) ...[
+              const SizedBox(height: 20), 
+              OutlinedButton.icon(onPressed: _save, icon: const Icon(Icons.save), label: const Text('Сохранить'))
+            ]
+          ]
+        )
+      )
+    ); 
   }
 }
