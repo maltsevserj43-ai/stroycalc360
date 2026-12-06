@@ -22,7 +22,7 @@ class _SummaryScreenState extends State<SummaryScreen> {
 
   Future<void> _loadData() async {
     final r = await Storage.getRooms(widget.project.id);
-    final h = await Storage.getProjectHistory(widget.project.id);
+    final h = await Storage.getAllHistoryForProject(widget.project.id); // ИСПРАВЛЕНО
     if (mounted) setState(() { _rooms = r; _history = h; });
   }
 
@@ -36,7 +36,8 @@ class _SummaryScreenState extends State<SummaryScreen> {
             IconButton(
               icon: const Icon(Icons.picture_as_pdf, color: Colors.red),
               tooltip: 'Выгрузить в PDF',
-              onPressed: () => PdfService.generatePurchaseRequest(widget.project, _history),
+              // ИСПРАВЛЕНО: добавлен аргумент _rooms
+              onPressed: () => PdfService.generatePurchaseRequest(widget.project, _history, _rooms), 
             )
         ],
       ),

@@ -132,52 +132,61 @@ class _ConcreteScreenState extends State<ConcreteScreen> {
             title: const Text('Геометрия'),
             isActive: _currentStep >= 0,
             state: _currentStep > 0 ? StepState.complete : StepState.indexed,
-            content: Column(
-              children: [
-                TextField(controller: _l, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Длина (м)')),
-                const SizedBox(height: 16),
-                TextField(controller: _w, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Ширина (м)')),
-                const SizedBox(height: 16),
-                TextField(controller: _h, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Толщина (м)')),
-                const SizedBox(height: 16),
-                TextField(controller: _reserve, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Запас (%)')),
-              ],
+            content: Padding(
+              padding: const EdgeInsets.only(top: 16),
+              child: Column(
+                children: [
+                  TextField(controller: _l, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Длина (м)', border: OutlineInputBorder())),
+                  const SizedBox(height: 16),
+                  TextField(controller: _w, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Ширина (м)', border: OutlineInputBorder())),
+                  const SizedBox(height: 16),
+                  TextField(controller: _h, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Толщина (м)', border: OutlineInputBorder())),
+                  const SizedBox(height: 16),
+                  TextField(controller: _reserve, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Запас (%)', border: OutlineInputBorder())),
+                ],
+              ),
             ),
           ),
           Step(
             title: const Text('Армирование'),
             isActive: _currentStep >= 1,
             state: _currentStep > 1 ? StepState.complete : StepState.indexed,
-            content: Column(
-              children: [
-                TextField(controller: _rebarCell, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Ячейка (мм)')),
-                const SizedBox(height: 16),
-                TextField(controller: _rebarLayers, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Слоев')),
-                const SizedBox(height: 16),
-                Container(
-                  padding: const EdgeInsets.all(12),
-                  decoration: BoxDecoration(color: Colors.orange.shade100, borderRadius: BorderRadius.circular(8)),
-                  child: const Row(children: [Icon(Icons.warning, color: Colors.orange), SizedBox(width: 10), Expanded(child: Text('Не забудьте про коммуникации!', style: TextStyle(color: Colors.orange)))]),
-                ),
-              ],
+            content: Padding(
+              padding: const EdgeInsets.only(top: 16),
+              child: Column(
+                children: [
+                  TextField(controller: _rebarCell, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Ячейка (мм)', border: OutlineInputBorder())),
+                  const SizedBox(height: 16),
+                  TextField(controller: _rebarLayers, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Слоев', border: OutlineInputBorder())),
+                  const SizedBox(height: 16),
+                  Container(
+                    padding: const EdgeInsets.all(12),
+                    decoration: BoxDecoration(color: Colors.orange.shade100, borderRadius: BorderRadius.circular(8)),
+                    child: const Row(children: [Icon(Icons.warning, color: Colors.orange), SizedBox(width: 10), Expanded(child: Text('Не забудьте про коммуникации!', style: TextStyle(color: Colors.orange)))]),
+                  ),
+                ],
+              ),
             ),
           ),
           Step(
             title: const Text('Проверка и Результат'),
             isActive: _currentStep >= 2,
             state: _currentStep == 2 ? StepState.editing : StepState.indexed,
-            content: Column(
-              children: [
-                const Text('Проверьте введенные данные:', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
-                const SizedBox(height: 10),
-                Text('Размеры: ${_l.text} x ${_w.text} x ${_h.text} м'),
-                Text('Запас: ${_reserve.text}%'),
-                Text('Армирование: ${_rebarCell.text} мм, ${_rebarLayers.text} слоя'),
-                const Divider(height: 30),
-                const Text('Итоговые материалы:', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
-                const SizedBox(height: 10),
-                ..._materials.map((m) => _buildResultCard(m.name, '${m.qty.toStringAsFixed(2)} ${m.unit}')),
-              ],
+            content: Padding(
+              padding: const EdgeInsets.only(top: 16),
+              child: Column(
+                children: [
+                  const Text('Проверьте введенные данные:', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
+                  const SizedBox(height: 10),
+                  Text('Размеры: ${_l.text} x ${_w.text} x ${_h.text} м'),
+                  Text('Запас: ${_reserve.text}%'),
+                  Text('Армирование: ${_rebarCell.text} мм, ${_rebarLayers.text} слоя'),
+                  const Divider(height: 30),
+                  const Text('Итоговые материалы:', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
+                  const SizedBox(height: 10),
+                  ..._materials.map((m) => _buildResultCard(m.name, '${m.qty.toStringAsFixed(2)} ${m.unit}')),
+                ],
+              ),
             ),
           ),
         ],

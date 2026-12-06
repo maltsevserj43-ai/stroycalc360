@@ -16,15 +16,17 @@ class BrickScreen extends StatefulWidget {
 }
 
 class _BrickScreenState extends State<BrickScreen> { 
-  late TextEditingController _area, _thick, _bl, _bw, _bh, _joint, _reserve;
+  late TextEditingController _len, _h, _thick, _bl, _bw, _bh, _joint, _reserve;
   String _res = ''; 
   List<MaterialItem> _m = [];
 
-  @override
-  void initState() {
-    super.initState();
-    final d = widget.editItem?.inputs ?? {};
-    _area = TextEditingController(text: d['area'] ?? '10'); 
+  @override 
+  void initState() { 
+    super.initState(); 
+    final d = widget.editItem?.inputs ?? {}; 
+    // Миграция: если в старых расчетах была площадь, берем её по умолчанию как 10x3
+    _len = TextEditingController(text: d['len'] ?? '10'); 
+    _h = TextEditingController(text: d['h'] ?? '3'); 
     _thick = TextEditingController(text: d['thick'] ?? '0.25'); 
     _bl = TextEditingController(text: d['bl'] ?? '250'); 
     _bw = TextEditingController(text: d['bw'] ?? '120'); 
@@ -35,7 +37,7 @@ class _BrickScreenState extends State<BrickScreen> {
 
   void _save() async { 
     if (_res.isEmpty) return; 
-    final inputs = {'area': _area.text, 'thick': _thick.text, 'bl': _bl.text, 'bw': _bw.text, 'bh': _bh.text, 'joint': _joint.text, 'reserve': _reserve.text};
+    final inputs = {'len': _len.text, 'h': _h.text, 'thick': _thick.text, 'bl': _bl.text, 'bw': _bw.text, 'bh': _bh.text, 'joint': _joint.text, 'reserve': _reserve.text};
     if (widget.roomId != null) { 
       await Storage.saveHistory(HistoryItem(id: widget.editItem?.id ?? const Uuid().v4(), roomId: widget.roomId!, calculatorName: 'Кирпич', resultText: _res, date: DateTime.now().toString().substring(0, 16), inputs: inputs, materials: _m)); 
       if (mounted) Navigator.pop(context); 
@@ -53,17 +55,19 @@ class _BrickScreenState extends State<BrickScreen> {
         child: Column(
           children: [
             Row(children: [
-              Expanded(child: TextField(controller: _area, decoration: const InputDecoration(labelText: 'Площадь (м²)'))), 
+              Expanded(child: TextField(controller: _len, decoration: const InputDecoration(labelText: 'Длина стены (м)'))), 
               const SizedBox(width: 10), 
-              Expanded(child: TextField(controller: _thick, decoration: const InputDecoration(labelText: 'Толщина (м)')))
+              Expanded(child: TextField(controller: _h, decoration: const InputDecoration(labelText: 'Высота стены (м)'))),
+              const SizedBox(width: 10), 
+              Expanded(child: TextField(controller: _thick, decoration: const InputDecoration(labelText: 'Толщина кладки (м)')))
             ]),
             const SizedBox(height: 16),
             Row(children: [
-              Expanded(child: TextField(controller: _bl, decoration: const InputDecoration(labelText: 'Длина (мм)'))), 
+              Expanded(child: TextField(controller: _bl, decoration: const InputDecoration(labelText: 'Длина кирпича (мм)'))), 
               const SizedBox(width: 5), 
-              Expanded(child: TextField(controller: _bw, decoration: const InputDecoration(labelText: 'Шир. (мм)'))), 
+              Expanded(child: TextField(controller: _bw, decoration: const InputDecoration(labelText: 'Ширина (мм)'))), 
               const SizedBox(width: 5), 
-              Expanded(child: TextField(controller: _bh, decoration: const InputDecoration(labelText: 'Выс. (мм)')))
+              Expanded(child: TextField(controller: _bh, decoration: const InputDecoration(labelText: 'Высота (мм)')))
             ]),
             const SizedBox(height: 16),
             Row(children: [
@@ -74,13 +78,23 @@ class _BrickScreenState extends State<BrickScreen> {
             const SizedBox(height: 20),
             ElevatedButton(
               onPressed: () => setState(() { 
-                double area = parseNum(_area.text); double wallThick = parseNum(_thick.text);
-                double l = parseNum(_bl.text)/1000; double w = parseNum(_bw.text)/1000; double h = parseNum(_bh.text)/1000; double j = parseNum(_joint.text)/1000;
-                double wallV = area * wallThick; double bV = l * w * h; double bmV = (l+j) * (w+j) * (h+j);
+                double len = parseNum(_len.text);
+                double h = parseNum(_h.text);
+                double area = len * h;
+                
+                double wallThick = parseNum(_thick.text);
+                double l = parseNum(_bl.text)/1000; double w = parseNum(_bw.text)/1000; double bh = parseNum(_bh.text)/1000; double j = parseNum(_joint.text)/1000;
+                
+                double wallV = area * wallThick; double bV = l * w * bh; double bmV = (l+j) * (w+j) * (bh+j);
                 double countClean = wallV / bV; double countMortar = wallV / bmV; double countReserve = countMortar * (1 + parseNum(_reserve.text)/100);
                 double mortarV = wallV - (countMortar * bV);
                 
-                _res = 'Без шва: ${countClean.toStringAsFixed(0)}\nСо швом: ${countMortar.toStringAsFixed(0)}\nС запасом: ${countReserve.toStringAsFixed(0)}\nРаствор: ${mortarV.toStringAsFixed(2)} м³';
+                _res = 'Площадь стен: ${area.toStringAsFixed(2)} м²\n'
+                    'Без шва: ${countClean.toStringAsFixed(0)} шт\n'
+                    'Со швом: ${countMortar.toStringAsFixed(0)} шт\n'
+                    'С запасом: ${countReserve.toStringAsFixed(0)} шт\n'
+                    'Раствор: ${mortarV.toStringAsFixed(2)} м³';
+                    
                 _m = [
                   MaterialItem(name: 'Кирпич', qty: countReserve, unit: 'шт'),
                   MaterialItem(name: 'Раствор', qty: mortarV, unit: 'м³')

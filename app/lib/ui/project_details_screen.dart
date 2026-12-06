@@ -34,6 +34,10 @@ class _ProjectDetailsScreenState extends State<ProjectDetailsScreen> {
     if (n.contains('крыш') || n.contains('кровл')) return Icons.roofing;
     if (n.contains('пол') || n.contains('стяжк')) return Icons.layers;
     if (n.contains('туалет') || n.contains('с/у') || n.contains('ванн')) return Icons.bathtub;
+    if (n.contains('плитк')) return Icons.apps;
+    if (n.contains('обои')) return Icons.wallpaper;
+    if (n.contains('ламинат')) return Icons.view_agenda;
+    if (n.contains('гипсокартон')) return Icons.dashboard_customize;
     return Icons.square_foot;
   }
 
@@ -41,22 +45,22 @@ class _ProjectDetailsScreenState extends State<ProjectDetailsScreen> {
     final name = TextEditingController();
     await showDialog(
       context: context,
-      builder: (context) => AlertDialog(
+      builder: (dialogContext) => AlertDialog(
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
         title: const Text('Новый этап'),
         content: TextField(controller: name, decoration: const InputDecoration(labelText: 'Название (Фундамент, Стены...)', border: OutlineInputBorder())),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(context), child: const Text('Отмена')),
+          TextButton(onPressed: () => Navigator.pop(dialogContext), child: const Text('Отмена')),
           ElevatedButton(
             style: ElevatedButton.styleFrom(backgroundColor: Colors.green),
             onPressed: () async {
               if (name.text.isNotEmpty) {
                 final newRoom = Room(id: const Uuid().v4(), projectId: widget.project.id, name: name.text);
                 await Storage.addRoom(newRoom);
-                if (context.mounted) {
-                  Navigator.pop(context);
+                if (dialogContext.mounted) {
+                  Navigator.pop(dialogContext);
                   await showCalculatorSelector(context, newRoom.id);
-                  _loadRooms();
+                  if (mounted) _loadRooms();
                 }
               }
             }, 
@@ -130,17 +134,62 @@ class _ProjectDetailsScreenState extends State<ProjectDetailsScreen> {
                   itemCount: _rooms.length,
                   itemBuilder: (context, index) {
                     final room = _rooms[index];
-                    return Card(
-                      elevation: 0,
-                      margin: const EdgeInsets.only(bottom: 8),
-                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12), side: BorderSide(color: Colors.grey.shade300)),
-                      child: ListTile(
-                        leading: Icon(_getIconForRoom(room.name), color: Colors.orange),
-                        title: Text(room.name, style: const TextStyle(fontWeight: FontWeight.w600)),
-                        trailing: const Icon(Icons.arrow_forward_ios, size: 14),
-                        onTap: () => Navigator.of(context).push(
-                          MaterialPageRoute(builder: (context) => RoomDetailsScreen(room: room, projectName: widget.project.name))
-                        ).then((_) => _loadRooms()),
+                    return Dismissible(
+                      key: ValueKey(room.id),
+                      direction: DismissDirection.endToStart,
+                      background: Container(
+                        alignment: Alignment.centerRight,
+                        padding: const EdgeInsets.only(right: 20),
+                        color: Colors.red,
+                        child: const Icon(Icons.delete, color: Colors.white),
+                      ),
+                      confirmDismiss: (_) async {
+                        return await showDialog<bool>(
+                          context: context,
+                          builder: (c) => AlertDialog(
+                            title: const Text('Удалить этап?'),
+                            content: Text('«${room.name}» и все его расчёты будут удалены.'),
+                            actions: [
+                              TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('Отмена')),
+                              TextButton(onPressed: () => Navigator.pop(c, true), child: const Text('Удалить', style: TextStyle(color: Colors.red))),
+                            ],
+                          ),
+                        ) ?? false;
+                      },
+                      onDismissed: (_) async {
+                        await Storage.deleteRoom(room.id);
+                        if (mounted) _loadRooms();
+                      },
+                      child: Card(
+                        elevation: 0,
+                        margin: const EdgeInsets.only(bottom: 8),
+                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12), side: BorderSide(color: Colors.grey.shade300)),
+                        child: ListTile(
+                          leading: Icon(_getIconForRoom(room.name), color: Colors.orange),
+                          title: Text(room.name, style: const TextStyle(fontWeight: FontWeight.w600)),
+                          trailing: const Icon(Icons.arrow_forward_ios, size: 14),
+                          onTap: () => Navigator.of(context).push(
+                            MaterialPageRoute(builder: (context) => RoomDetailsScreen(room: room, projectName: widget.project.name))
+                          ).then((_) => _loadRooms()),
+                          onLongPress: () async {
+                            final ctrl = TextEditingController(text: room.name);
+                            final newName = await showDialog<String>(
+                              context: context,
+                              builder: (c) => AlertDialog(
+                                title: const Text('Переименовать этап'),
+                                content: TextField(controller: ctrl, decoration: const InputDecoration(labelText: 'Название')),
+                                actions: [
+                                  TextButton(onPressed: () => Navigator.pop(c), child: const Text('Отмена')),
+                                  TextButton(onPressed: () => Navigator.pop(c, ctrl.text.trim()), child: const Text('Сохранить')),
+                                ],
+                              ),
+                            );
+                            if (newName != null && newName.isNotEmpty && newName != room.name) {
+                              await Storage.updateRoomName(room.id, newName);
+                              if (mounted) _loadRooms();
+                            }
+                          },
+                        ),
                       ),
                     );
                   },

@@ -6,14 +6,32 @@ class Project {
   final String clientName;
   final String address;
   final String phone;
+  
   Project({required this.id, required this.name, required this.clientName, required this.address, required this.phone});
+
+  Map<String, dynamic> toJson() => {
+    'id': id, 'name': name, 'clientName': clientName, 'address': address, 'phone': phone
+  };
+
+  factory Project.fromJson(Map<String, dynamic> json) => Project(
+    id: json['id'], name: json['name'], clientName: json['clientName'], address: json['address'], phone: json['phone']
+  );
 }
 
 class Room {
   final String id;
   final String projectId;
   final String name;
+  
   Room({required this.id, required this.projectId, required this.name});
+
+  Map<String, dynamic> toJson() => {
+    'id': id, 'projectId': projectId, 'name': name
+  };
+
+  factory Room.fromJson(Map<String, dynamic> json) => Room(
+    id: json['id'], projectId: json['projectId'], name: json['name']
+  );
 }
 
 class MaterialItem {

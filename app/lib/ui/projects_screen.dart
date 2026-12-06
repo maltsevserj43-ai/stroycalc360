@@ -87,43 +87,70 @@ class _ProjectsScreenState extends State<ProjectsScreen> {
             itemCount: _projects.length,
             itemBuilder: (context, index) {
               final project = _projects[index];
-              return Card(
-                elevation: 2,
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-                margin: const EdgeInsets.only(bottom: 16),
-                child: InkWell(
-                  borderRadius: BorderRadius.circular(16),
-                  onTap: () => Navigator.of(context).push(
-                    MaterialPageRoute(builder: (context) => ProjectDetailsScreen(project: project))
-                  ).then((_) => _loadData()),
-                  child: Padding(
-                    padding: const EdgeInsets.all(16.0),
-                    child: Row(
-                      children: [
-                        Container(
-                          width: 60, height: 60,
-                          decoration: BoxDecoration(color: Colors.blue.shade50, borderRadius: BorderRadius.circular(12)),
-                          child: const Icon(Icons.home, color: Colors.blue, size: 30),
-                        ),
-                        const SizedBox(width: 16),
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(project.name, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
-                              const SizedBox(height: 4),
-                              Text(project.address, style: TextStyle(color: Colors.grey.shade600, fontSize: 14)),
-                            ],
-                          ),
-                        ),
-                        const Icon(Icons.arrow_forward_ios, size: 16, color: Colors.grey),
+                            return Dismissible(
+                key: ValueKey(project.id),
+                direction: DismissDirection.endToStart,
+                background: Container(
+                  alignment: Alignment.centerRight,
+                  padding: const EdgeInsets.only(right: 20),
+                  color: Colors.red,
+                  child: const Icon(Icons.delete, color: Colors.white),
+                ),
+                confirmDismiss: (_) async {
+                  return await showDialog<bool>(
+                    context: context,
+                    builder: (c) => AlertDialog(
+                      title: const Text('Удалить объект?'),
+                      content: Text('Проект «${project.name}» и все его расчеты будут удалены.'),
+                      actions: [
+                        TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('Отмена')),
+                        TextButton(onPressed: () => Navigator.pop(c, true), child: const Text('Удалить', style: TextStyle(color: Colors.red))),
                       ],
+                    ),
+                  ) ?? false;
+                },
+                onDismissed: (_) async {
+                  await Storage.deleteProject(project.id);
+                  _loadData();
+                },
+                child: Card(
+                  elevation: 2,
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+                  margin: const EdgeInsets.only(bottom: 16),
+                  child: InkWell(
+                    borderRadius: BorderRadius.circular(16),
+                    onTap: () => Navigator.of(context).push(
+                      MaterialPageRoute(builder: (context) => ProjectDetailsScreen(project: project))
+                    ).then((_) => _loadData()),
+                    child: Padding(
+                      padding: const EdgeInsets.all(16.0),
+                      child: Row(
+                        children: [
+                          Container(
+                            width: 60, height: 60,
+                            decoration: BoxDecoration(color: Colors.blue.shade50, borderRadius: BorderRadius.circular(12)),
+                            child: const Icon(Icons.home, color: Colors.blue, size: 30),
+                          ),
+                          const SizedBox(width: 16),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(project.name, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
+                                const SizedBox(height: 4),
+                                Text(project.address, style: TextStyle(color: Colors.grey.shade600, fontSize: 14)),
+                              ],
+                            ),
+                          ),
+                                                    const Icon(Icons.arrow_forward_ios, size: 16, color: Colors.grey),
+                        ],
+                      ),
                     ),
                   ),
                 ),
               );
-            },
-          ),
-    );
-  }
-}
+            }, // Закрываем itemBuilder
+          ),   // Закрываем ListView.builder
+    );         // Закрываем Scaffold
+  }            // Закрываем метод build
+}              // Закрываем класс _ProjectsScreenState
