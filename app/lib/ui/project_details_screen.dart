@@ -15,16 +15,64 @@ class ProjectDetailsScreen extends StatefulWidget {
 
 class _ProjectDetailsScreenState extends State<ProjectDetailsScreen> {
   List<Room> _rooms = [];
+  late Project _currentProject;
 
   @override
   void initState() {
     super.initState();
+    _currentProject = widget.project;
     _loadRooms();
   }
 
   Future<void> _loadRooms() async {
-    final r = await Storage.getRooms(widget.project.id);
+    final r = await Storage.getRooms(_currentProject.id);
     if (mounted) setState(() { _rooms = r; });
+  }
+
+  Future<void> _editProject() async {
+    final name = TextEditingController(text: _currentProject.name);
+    final client = TextEditingController(text: _currentProject.clientName);
+    final address = TextEditingController(text: _currentProject.address);
+    final phone = TextEditingController(text: _currentProject.phone);
+
+    await showDialog(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Редактировать объект'),
+        content: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              TextField(controller: name, decoration: const InputDecoration(labelText: 'Название')),
+              const SizedBox(height: 10),
+              TextField(controller: client, decoration: const InputDecoration(labelText: 'Заказчик')),
+              const SizedBox(height: 10),
+              TextField(controller: address, decoration: const InputDecoration(labelText: 'Адрес')),
+              const SizedBox(height: 10),
+              TextField(controller: phone, decoration: const InputDecoration(labelText: 'Телефон')),
+            ],
+          ),
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(context), child: const Text('Отмена')),
+          ElevatedButton(
+            onPressed: () async {
+              final updated = Project(
+                id: _currentProject.id,
+                name: name.text,
+                clientName: client.text,
+                address: address.text,
+                phone: phone.text,
+              );
+              await Storage.updateProject(updated);
+              if (mounted) setState(() => _currentProject = updated);
+              if (context.mounted) Navigator.pop(context);
+            },
+            child: const Text('Сохранить'),
+          ),
+        ],
+      ),
+    );
   }
 
   IconData _getIconForRoom(String name) {
@@ -34,10 +82,6 @@ class _ProjectDetailsScreenState extends State<ProjectDetailsScreen> {
     if (n.contains('крыш') || n.contains('кровл')) return Icons.roofing;
     if (n.contains('пол') || n.contains('стяжк')) return Icons.layers;
     if (n.contains('туалет') || n.contains('с/у') || n.contains('ванн')) return Icons.bathtub;
-    if (n.contains('плитк')) return Icons.apps;
-    if (n.contains('обои')) return Icons.wallpaper;
-    if (n.contains('ламинат')) return Icons.view_agenda;
-    if (n.contains('гипсокартон')) return Icons.dashboard_customize;
     return Icons.square_foot;
   }
 
@@ -46,16 +90,15 @@ class _ProjectDetailsScreenState extends State<ProjectDetailsScreen> {
     await showDialog(
       context: context,
       builder: (dialogContext) => AlertDialog(
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
         title: const Text('Новый этап'),
-        content: TextField(controller: name, decoration: const InputDecoration(labelText: 'Название (Фундамент, Стены...)', border: OutlineInputBorder())),
+        content: TextField(controller: name, decoration: const InputDecoration(labelText: 'Название (Фундамент, Стены...)')),
         actions: [
           TextButton(onPressed: () => Navigator.pop(dialogContext), child: const Text('Отмена')),
           ElevatedButton(
             style: ElevatedButton.styleFrom(backgroundColor: Colors.green),
             onPressed: () async {
               if (name.text.isNotEmpty) {
-                final newRoom = Room(id: const Uuid().v4(), projectId: widget.project.id, name: name.text);
+                final newRoom = Room(id: const Uuid().v4(), projectId: _currentProject.id, name: name.text);
                 await Storage.addRoom(newRoom);
                 if (dialogContext.mounted) {
                   Navigator.pop(dialogContext);
@@ -64,7 +107,7 @@ class _ProjectDetailsScreenState extends State<ProjectDetailsScreen> {
                 }
               }
             }, 
-            child: const Text('Добавить и Рассчитать', style: TextStyle(color: Colors.white))
+            child: const Text('Добавить', style: TextStyle(color: Colors.white))
           ),
         ],
       ),
@@ -74,7 +117,12 @@ class _ProjectDetailsScreenState extends State<ProjectDetailsScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: Text(widget.project.name)),
+      appBar: AppBar(
+        title: Text(_currentProject.name),
+        actions: [
+          IconButton(onPressed: _editProject, icon: const Icon(Icons.edit)),
+        ],
+      ),
       body: Column(
         children: [
           Padding(
@@ -88,11 +136,11 @@ class _ProjectDetailsScreenState extends State<ProjectDetailsScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Row(children: [const Icon(Icons.person, size: 16, color: Colors.blue), const SizedBox(width: 8), Text('Заказчик: ${widget.project.clientName}')]),
+                    Row(children: [const Icon(Icons.person, size: 16, color: Colors.blue), const SizedBox(width: 8), Text('Заказчик: ${_currentProject.clientName}')]),
                     const SizedBox(height: 8),
-                    Row(children: [const Icon(Icons.location_on, size: 16, color: Colors.blue), const SizedBox(width: 8), Text('Адрес: ${widget.project.address}')]),
+                    Row(children: [const Icon(Icons.location_on, size: 16, color: Colors.blue), const SizedBox(width: 8), Text('Адрес: ${_currentProject.address}')]),
                     const SizedBox(height: 8),
-                    Row(children: [const Icon(Icons.phone, size: 16, color: Colors.blue), const SizedBox(width: 8), Text('Телефон: ${widget.project.phone}')]),
+                    Row(children: [const Icon(Icons.phone, size: 16, color: Colors.blue), const SizedBox(width: 8), Text('Телефон: ${_currentProject.phone}')]),
                   ],
                 ),
               ),
@@ -110,7 +158,7 @@ class _ProjectDetailsScreenState extends State<ProjectDetailsScreen> {
               ),
               icon: const Icon(Icons.analytics),
               label: const Text('Сформировать смету', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
-              onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (c) => SummaryScreen(project: widget.project))),
+              onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (c) => SummaryScreen(project: _currentProject))),
             ),
           ),
           
@@ -137,12 +185,7 @@ class _ProjectDetailsScreenState extends State<ProjectDetailsScreen> {
                     return Dismissible(
                       key: ValueKey(room.id),
                       direction: DismissDirection.endToStart,
-                      background: Container(
-                        alignment: Alignment.centerRight,
-                        padding: const EdgeInsets.only(right: 20),
-                        color: Colors.red,
-                        child: const Icon(Icons.delete, color: Colors.white),
-                      ),
+                      background: Container(alignment: Alignment.centerRight, padding: const EdgeInsets.only(right: 20), color: Colors.red, child: const Icon(Icons.delete, color: Colors.white)),
                       confirmDismiss: (_) async {
                         return await showDialog<bool>(
                           context: context,
@@ -169,26 +212,8 @@ class _ProjectDetailsScreenState extends State<ProjectDetailsScreen> {
                           title: Text(room.name, style: const TextStyle(fontWeight: FontWeight.w600)),
                           trailing: const Icon(Icons.arrow_forward_ios, size: 14),
                           onTap: () => Navigator.of(context).push(
-                            MaterialPageRoute(builder: (context) => RoomDetailsScreen(room: room, projectName: widget.project.name))
+                            MaterialPageRoute(builder: (context) => RoomDetailsScreen(room: room, projectName: _currentProject.name))
                           ).then((_) => _loadRooms()),
-                          onLongPress: () async {
-                            final ctrl = TextEditingController(text: room.name);
-                            final newName = await showDialog<String>(
-                              context: context,
-                              builder: (c) => AlertDialog(
-                                title: const Text('Переименовать этап'),
-                                content: TextField(controller: ctrl, decoration: const InputDecoration(labelText: 'Название')),
-                                actions: [
-                                  TextButton(onPressed: () => Navigator.pop(c), child: const Text('Отмена')),
-                                  TextButton(onPressed: () => Navigator.pop(c, ctrl.text.trim()), child: const Text('Сохранить')),
-                                ],
-                              ),
-                            );
-                            if (newName != null && newName.isNotEmpty && newName != room.name) {
-                              await Storage.updateRoomName(room.id, newName);
-                              if (mounted) _loadRooms();
-                            }
-                          },
                         ),
                       ),
                     );

@@ -37,7 +37,7 @@ class _FinishingScreenState extends State<FinishingScreen> {
       await Storage.saveHistory(HistoryItem(
         id: widget.editItem?.id ?? const Uuid().v4(),
         roomId: widget.roomId!,
-        calculatorName: 'Отделка',
+        calculatorName: _underWallpaper ? 'Отделка (Обои)' : 'Отделка (Покраска)',
         resultText: _res,
         date: DateTime.now().toString().substring(0, 16),
         inputs: inputs,

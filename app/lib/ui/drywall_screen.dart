@@ -39,12 +39,12 @@ class _DrywallScreenState extends State<DrywallScreen> {
     if (widget.roomId != null) {
       await Storage.saveHistory(HistoryItem(
         id: widget.editItem?.id ?? const Uuid().v4(), roomId: widget.roomId!,
-        calculatorName: 'Гипсокартон', resultText: _res,
+        calculatorName: _isWall ? 'ГКЛ (Стены)' : 'ГКЛ (Потолок)', resultText: _res,
         date: DateTime.now().toString().substring(0, 16), inputs: inputs, materials: _m,
       ));
       if (mounted) Navigator.pop(context);
     } else {
-      showSaveDialog(context, 'Гипсокартон', _res, inputs, _m);
+      showSaveDialog(context, _isWall ? 'ГКЛ (Стены)' : 'ГКЛ (Потолок)', _res, inputs, _m);
     }
   }
 
@@ -124,13 +124,17 @@ class _DrywallScreenState extends State<DrywallScreen> {
 
                 _m = [
                   MaterialItem(name: 'ГКЛ', qty: sheets, unit: 'шт'),
-                  MaterialItem(name: 'Профиль ПН', qty: pn, unit: 'шт'),
-                  MaterialItem(name: 'Профиль ПС/ПП', qty: ps, unit: 'шт'),
-                  MaterialItem(name: 'Подвесы', qty: susp, unit: 'шт'),
-                  if (!_isWall) MaterialItem(name: 'Крабы', qty: crabs, unit: 'шт'),
-                  if (!_isWall) MaterialItem(name: 'Удлинители', qty: ext, unit: 'шт'),
-                  MaterialItem(name: 'Саморезы по металлу', qty: screwMetal, unit: 'шт'),
-                  MaterialItem(name: 'Саморезы по ГКЛ', qty: screwGKL, unit: 'шт'),
+                  MaterialItem(name: 'Профиль ПН 50/40', qty: pn, unit: 'шт'),
+                  MaterialItem(name: 'Профиль ПС/ПП 50/50', qty: ps, unit: 'шт'),
+                  MaterialItem(name: 'Подвес прямой', qty: susp, unit: 'шт'),
+                  if (!_isWall) MaterialItem(name: 'Краб соединительный', qty: crabs, unit: 'шт'),
+                  if (!_isWall) MaterialItem(name: 'Удлинитель профиля', qty: ext, unit: 'шт'),
+                  
+                  // ДЕТАЛЬНЫЙ КРЕПЕЖ:
+                  MaterialItem(name: 'Саморез LN 3.5х11 (блохи, каркас)', qty: (ps * 4 + susp * 2).ceilToDouble(), unit: 'шт'),
+                  MaterialItem(name: 'Саморез TN 3.5х25 (ГКЛ)', qty: screwGKL, unit: 'шт'),
+                  MaterialItem(name: 'Анкер-клин 6х40 (подвесы к потолку)', qty: susp.ceilToDouble(), unit: 'шт'),
+                  MaterialItem(name: 'Дюбель-гвоздь 6х40 (ПН к стенам)', qty: (per / 0.5).ceilToDouble(), unit: 'шт'),
                 ];
               }),
               child: const Text('Рассчитать'),

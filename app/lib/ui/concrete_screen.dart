@@ -18,7 +18,7 @@ class _ConcreteScreenState extends State<ConcreteScreen> {
   int _currentStep = 0;
   late TextEditingController _l, _w, _h, _reserve, _rebarCell, _rebarLayers;
   
-  double _v = 0, _vRes = 0, _sand = 0, _gravel = 0, _rebarLength = 0, _formwork = 0;
+  double _v = 0, _vRes = 0, _sand = 0, _gravel = 0, _rebarLength = 0, _formwork = 0, _formworkBoards = 0, _wire = 0, _geotextile = 0, _nails = 0, _screws = 0;
   String _exactRes = '';
   List<MaterialItem> _materials = [];
 
@@ -52,7 +52,18 @@ class _ConcreteScreenState extends State<ConcreteScreen> {
        int barsY = (l / cell).ceil() + 1;
        _rebarLength = (barsX * l + barsY * w) * layers;
     }
-    _formwork = (l + w) * 2 * h;
+
+    _wire = _rebarLength * 0.01; 
+    _geotextile = l * w * 1.1;
+
+    // Опалубка: площадь стенок
+    _formwork = (l + w) * 2 * h; 
+    _formworkBoards = ((_formwork * 1.5) / 0.9).ceilToDouble();
+    
+    // Крепеж: 30 гвоздей и 20 саморезов на 1 м2 опалубки
+    _nails = _formwork * 30;
+    _screws = _formwork * 20;
+
     _exactRes = 'Бетон: ${_vRes.toStringAsFixed(2)} м³';
 
     _materials = [
@@ -60,7 +71,11 @@ class _ConcreteScreenState extends State<ConcreteScreen> {
       MaterialItem(name: 'Арматура', qty: _rebarLength, unit: 'м.п.'),
       MaterialItem(name: 'Песок', qty: _sand, unit: 'м³'),
       MaterialItem(name: 'Щебень', qty: _gravel, unit: 'м³'),
-      MaterialItem(name: 'Опалубка', qty: _formwork, unit: 'м²'),
+      MaterialItem(name: 'Вязальная проволока', qty: _wire, unit: 'кг'),
+      MaterialItem(name: 'Геотекстиль', qty: _geotextile, unit: 'м²'),
+      MaterialItem(name: 'Доска опалубки 40х150 (6м)', qty: _formworkBoards, unit: 'шт'),
+      MaterialItem(name: 'Гвозди 3.5х90 (опалубка)', qty: _nails, unit: 'шт'),
+      MaterialItem(name: 'Саморезы 4.2х75 (опалубка)', qty: _screws, unit: 'шт'),
     ];
   }
 

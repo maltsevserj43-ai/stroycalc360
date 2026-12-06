@@ -25,8 +25,8 @@ Future<void> showCalculatorSelector(BuildContext context, String roomId, {Histor
     if (editItem.calculatorName == 'Плитка') target = TileScreen(roomId: roomId, editItem: editItem);
     if (editItem.calculatorName == 'Обои') target = WallpaperScreen(roomId: roomId, editItem: editItem);
     if (editItem.calculatorName == 'Ламинат') target = LaminateScreen(roomId: roomId, editItem: editItem);
-    if (editItem.calculatorName == 'Гипсокартон') target = DrywallScreen(roomId: roomId, editItem: editItem);
-    if (editItem.calculatorName == 'Отделка') target = FinishingScreen(area: 0, roomId: roomId, editItem: editItem);
+    if (editItem.calculatorName == 'ГКЛ (Стены)' || editItem.calculatorName == 'ГКЛ (Потолок)') target = DrywallScreen(roomId: roomId, editItem: editItem);
+    if (editItem.calculatorName == 'Отделка (Обои)' || editItem.calculatorName == 'Отделка (Покраска)') target = FinishingScreen(area: 0, roomId: roomId, editItem: editItem);
     if (editItem.calculatorName == 'Стяжка') target = ScreedScreen(roomId: roomId, editItem: editItem);
     if (editItem.calculatorName == 'Стропила') target = RafterScreen(roomId: roomId, editItem: editItem);
     if (editItem.calculatorName == 'Кровля и утепление') target = RoofingScreen(roomId: roomId, editItem: editItem); // ДОБАВЛЕНО
@@ -47,8 +47,8 @@ Future<void> showCalculatorSelector(BuildContext context, String roomId, {Histor
         ListTile(leading: const Icon(Icons.foundation, color: Colors.blue), title: const Text('Бетон и фундамент'), onTap: () => Navigator.pop(ctx, ConcreteScreen(roomId: roomId))),
         ListTile(leading: const Icon(Icons.grid_on, color: Colors.orange), title: const Text('Кирпич'), onTap: () => Navigator.pop(ctx, BrickScreen(roomId: roomId))),
         ListTile(leading: const Icon(Icons.format_paint, color: Colors.purple), title: const Text('Краска'), onTap: () => Navigator.pop(ctx, PaintScreen(roomId: roomId))),
-        ListTile(leading: const Icon(Icons.crop_square, color: Colors.green), title: const Text('Прямоугольник'), onTap: () => Navigator.pop(ctx, RectangleScreen(roomId: roomId))),
-        ListTile(leading: const Icon(Icons.circle_outlined, color: Colors.teal), title: const Text('Круг'), onTap: () => Navigator.pop(ctx, CircleScreen(roomId: roomId))),
+        //ListTile(leading: const Icon(Icons.crop_square, color: Colors.green), title: const Text('Прямоугольник'), onTap: () => Navigator.pop(ctx, RectangleScreen(roomId: roomId))),
+        //ListTile(leading: const Icon(Icons.circle_outlined, color: Colors.teal), title: const Text('Круг'), onTap: () => Navigator.pop(ctx, CircleScreen(roomId: roomId))),
         ListTile(leading: const Icon(Icons.apps, color: Colors.brown), title: const Text('Плитка'), onTap: () => Navigator.pop(ctx, TileScreen(roomId: roomId))),
         ListTile(leading: const Icon(Icons.wallpaper, color: Colors.indigo), title: const Text('Обои'), onTap: () => Navigator.pop(ctx, WallpaperScreen(roomId: roomId))),
         ListTile(leading: const Icon(Icons.view_agenda, color: Colors.brown), title: const Text('Ламинат'), onTap: () => Navigator.pop(ctx, LaminateScreen(roomId: roomId))),

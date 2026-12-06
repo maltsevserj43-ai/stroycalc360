@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'projects_screen.dart';
 import 'calculators_list_screen.dart';
 import 'materials_screen.dart';
+import 'works_screen.dart';
+import 'settings_screen.dart';
 import '../storage.dart';
 
 class MainNavigation extends StatefulWidget {
@@ -13,14 +15,19 @@ class MainNavigation extends StatefulWidget {
 class _MainNavigationState extends State<MainNavigation> {
   int _currentIndex = 0;
   int _projectsCount = 0;
+  int _daysLeft = 30;
+  
   final GlobalKey<NavigatorState> _projectsNavigatorKey = GlobalKey<NavigatorState>();
   final GlobalKey<NavigatorState> _calcNavigatorKey = GlobalKey<NavigatorState>();
   final GlobalKey<NavigatorState> _materialsNavigatorKey = GlobalKey<NavigatorState>();
+  final GlobalKey<NavigatorState> _worksNavigatorKey = GlobalKey<NavigatorState>();
 
   @override
   void initState() {
     super.initState();
     _loadProjectsCount();
+    _loadBetaStatus();
+    Storage.checkAndMigrate(); // АВТОМАТИЧЕСКОЕ ОБНОВЛЕНИЕ БАЗЫ
   }
 
   Future<void> _loadProjectsCount() async {
@@ -28,11 +35,18 @@ class _MainNavigationState extends State<MainNavigation> {
     if (mounted) setState(() { _projectsCount = p.length; });
   }
 
+  Future<void> _loadBetaStatus() async {
+    await Storage.initInstallDate();
+    final passed = await Storage.getDaysPassed();
+    if (mounted) setState(() => _daysLeft = 30 - passed);
+  }
+
   GlobalKey<NavigatorState>? get _activeNavKey {
     switch (_currentIndex) {
       case 0: return _projectsNavigatorKey;
       case 1: return _calcNavigatorKey;
       case 2: return _materialsNavigatorKey;
+      case 3: return _worksNavigatorKey;
       default: return null;
     }
   }
@@ -49,26 +63,30 @@ class _MainNavigationState extends State<MainNavigation> {
         if (_currentIndex != 0) setState(() => _currentIndex = 0);
       },
       child: Scaffold(
-        body: IndexedStack(
-          index: _currentIndex,
+        body: Column(
           children: [
-            Navigator(
-              key: _projectsNavigatorKey,
-              onGenerateRoute: (settings) {
-                return MaterialPageRoute(
-                  builder: (context) => ProjectsScreen(onUpdate: _loadProjectsCount),
-                );
-              },
+            if (_daysLeft > 0)
+              Container(
+                width: double.infinity, color: Colors.orange.shade100, padding: const EdgeInsets.symmetric(vertical: 4, horizontal: 16),
+                child: Text('Бета-версия! Бесплатный доступ: осталось $_daysLeft дн.', style: const TextStyle(color: Colors.deepOrange, fontSize: 12, fontWeight: FontWeight.bold), textAlign: TextAlign.center),
+              )
+            else
+              Container(
+                width: double.infinity, color: Colors.red.shade100, padding: const EdgeInsets.symmetric(vertical: 4, horizontal: 16),
+                child: const Text('Бета-тест завершен. Спасибо за участие!', style: TextStyle(color: Colors.red, fontSize: 12, fontWeight: FontWeight.bold), textAlign: TextAlign.center),
+              ),
+            Expanded(
+              child: IndexedStack(
+                index: _currentIndex,
+                children: [
+                  Navigator(key: _projectsNavigatorKey, onGenerateRoute: (settings) => MaterialPageRoute(builder: (_) => ProjectsScreen(onUpdate: _loadProjectsCount))),
+                  Navigator(key: _calcNavigatorKey, onGenerateRoute: (settings) => MaterialPageRoute(builder: (_) => const CalculatorsListScreen())),
+                  Navigator(key: _materialsNavigatorKey, onGenerateRoute: (settings) => MaterialPageRoute(builder: (_) => const MaterialsScreen())),
+                  Navigator(key: _worksNavigatorKey, onGenerateRoute: (settings) => MaterialPageRoute(builder: (_) => WorksScreen())), // const убран для обновления списка
+                  const SettingsScreen(),
+                ],
+              ),
             ),
-            Navigator(
-              key: _calcNavigatorKey,
-              onGenerateRoute: (settings) => MaterialPageRoute(builder: (_) => const CalculatorsListScreen()),
-            ),
-            Navigator(
-              key: _materialsNavigatorKey,
-              onGenerateRoute: (settings) => MaterialPageRoute(builder: (_) => const MaterialsScreen()),
-            ),
-            const Center(child: Text('Настройки в разработке')),
           ],
         ),
         bottomNavigationBar: NavigationBar(
@@ -78,17 +96,10 @@ class _MainNavigationState extends State<MainNavigation> {
             if (index == 0) _loadProjectsCount();
           },
           destinations: [
-            NavigationDestination(
-              icon: Badge(
-                label: Text('$_projectsCount'),
-                isLabelVisible: _projectsCount > 0,
-                child: const Icon(Icons.folder_outlined),
-              ),
-              selectedIcon: const Icon(Icons.folder),
-              label: 'Проекты',
-            ),
+            NavigationDestination(icon: Badge(label: Text('$_projectsCount'), isLabelVisible: _projectsCount > 0, child: const Icon(Icons.folder_outlined)), selectedIcon: const Icon(Icons.folder), label: 'Проекты'),
             const NavigationDestination(icon: Icon(Icons.calculate_outlined), selectedIcon: Icon(Icons.calculate), label: 'Расчет'),
             const NavigationDestination(icon: Icon(Icons.construction_outlined), selectedIcon: Icon(Icons.construction), label: 'Материалы'),
+            const NavigationDestination(icon: Icon(Icons.handyman_outlined), selectedIcon: Icon(Icons.handyman), label: 'Работы'),
             const NavigationDestination(icon: Icon(Icons.settings_outlined), selectedIcon: Icon(Icons.settings), label: 'Настройки'),
           ],
         ),
