@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
+import 'package:google_fonts/google_fonts.dart'; 
 import 'ui/main_navigation.dart';
 
 void main() {
@@ -12,26 +12,51 @@ class StroyCalcApp extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
-      title: 'СтройКалькулятор 360',
+      title: 'СтройКальк360',
       debugShowCheckedModeBanner: false,
       theme: ThemeData(
         useMaterial3: true,
+        
+        // ИСПРАВЛЕНО: Применяем шрифт напрямую (без конфликта TextTheme)
+        fontFamily: GoogleFonts.inter().fontFamily,
+        
         colorScheme: ColorScheme.fromSeed(
-          seedColor: const Color(0xFF1565C0),
-          primary: const Color(0xFF1565C0),
-          secondary: const Color(0xFF4CAF50),
+          seedColor: Colors.blue,
+          primary: Colors.blue.shade700,
+          secondary: Colors.green.shade600,
         ),
-        fontFamily: GoogleFonts.montserrat().fontFamily,
-        scaffoldBackgroundColor: const Color(0xFFF5F7FA),
-        appBarTheme: const AppBarTheme(
-          backgroundColor: Colors.white,
-          foregroundColor: Color(0xFF1565C0),
-          elevation: 0,
+        
+        appBarTheme: AppBarTheme(
           centerTitle: true,
+          elevation: 0,
+          backgroundColor: Colors.white,
+          foregroundColor: Colors.blue.shade700,
+          titleTextStyle: GoogleFonts.inter(
+            color: Colors.blue.shade700,
+            fontSize: 20,
+            fontWeight: FontWeight.w600,
+          ),
         ),
-        inputDecorationTheme: const InputDecorationTheme(
-          border: OutlineInputBorder(),
-          contentPadding: EdgeInsets.symmetric(horizontal: 16, vertical: 16),
+        
+        // ИСПРАВЛЕНО: Заменено на CardThemeData (требование нового Flutter)
+        cardTheme: CardThemeData(
+          elevation: 0,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(16),
+            side: BorderSide(color: Colors.grey.shade300),
+          ),
+        ),
+        
+        elevatedButtonTheme: ElevatedButtonThemeData(
+          style: ElevatedButton.styleFrom(
+            textStyle: GoogleFonts.inter(fontWeight: FontWeight.bold),
+            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+          ),
+        ),
+        
+        inputDecorationTheme: InputDecorationTheme(
+          border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+          labelStyle: GoogleFonts.inter(),
         ),
       ),
       home: const MainNavigation(),
