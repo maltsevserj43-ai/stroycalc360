@@ -8,6 +8,7 @@ class Storage {
   static const _roomsKey = 'rooms';
   static const _historyKey = 'history';
   static const _templatesKey = 'project_templates';
+  static const _actsKey = 'work_acts';
 
   // --- ПРОЕКТЫ ---
   static Future<List<Project>> getProjects() async {
@@ -22,8 +23,7 @@ class Storage {
     final prefs = await SharedPreferences.getInstance();
     final projects = await getProjects();
     projects.add(project);
-    await prefs.setString(
-        _projectsKey, jsonEncode(projects.map((e) => e.toJson()).toList()));
+    await prefs.setString(_projectsKey, jsonEncode(projects.map((e) => e.toJson()).toList()));
   }
 
   static Future<void> updateProject(Project project) async {
@@ -32,8 +32,7 @@ class Storage {
     final idx = projects.indexWhere((p) => p.id == project.id);
     if (idx >= 0) {
       projects[idx] = project;
-      await prefs.setString(
-          _projectsKey, jsonEncode(projects.map((e) => e.toJson()).toList()));
+      await prefs.setString(_projectsKey, jsonEncode(projects.map((e) => e.toJson()).toList()));
     }
   }
 
@@ -48,8 +47,7 @@ class Storage {
     final rJson = prefs.getString(_roomsKey);
     if (rJson != null) {
       List r = jsonDecode(rJson);
-      final roomIds =
-          r.where((x) => x['projectId'] == projectId).map((x) => x['id']).toList();
+      final roomIds = r.where((x) => x['projectId'] == projectId).map((x) => x['id']).toList();
       r.removeWhere((x) => x['projectId'] == projectId);
       await prefs.setString(_roomsKey, jsonEncode(r));
 
@@ -63,18 +61,22 @@ class Storage {
     await prefs.remove('project_works_$projectId');
     await prefs.remove('delivery_cost_$projectId');
     await prefs.remove('saved_estimates_$projectId');
+    final actsJson = prefs.getString(_actsKey);
+    if (actsJson != null) {
+      List acts = jsonDecode(actsJson);
+      acts.removeWhere((a) => a['projectId'] == projectId);
+      await prefs.setString(_actsKey, jsonEncode(acts));
+    }
   }
 
-  // --- ЭТАПЫ (ROOMS) ---
+  // --- ЭТАПЫ ---
   static Future<List<Room>> getRooms(String projectId) async {
     final prefs = await SharedPreferences.getInstance();
     final jsonStr = prefs.getString(_roomsKey);
     if (jsonStr == null) return [];
     final List list = jsonDecode(jsonStr);
-    return list
-        .map((e) => Room.fromJson(Map<String, dynamic>.from(e)))
-        .where((r) => r.projectId == projectId)
-        .toList();
+    return list.map((e) => Room.fromJson(Map<String, dynamic>.from(e)))
+        .where((r) => r.projectId == projectId).toList();
   }
 
   static Future<void> addRoom(Room room) async {
@@ -124,23 +126,20 @@ class Storage {
     }
   }
 
-  // --- ИСТОРИЯ (РАСЧЕТЫ) ---
+  // --- ИСТОРИЯ ---
   static Future<List<HistoryItem>> getHistory(String roomId) async {
     final prefs = await SharedPreferences.getInstance();
     final jsonStr = prefs.getString(_historyKey);
     if (jsonStr == null) return [];
     final List list = jsonDecode(jsonStr);
-    return list
-        .map((e) => HistoryItem.fromJson(Map<String, dynamic>.from(e)))
-        .where((h) => h.roomId == roomId)
-        .toList();
+    return list.map((e) => HistoryItem.fromJson(Map<String, dynamic>.from(e)))
+        .where((h) => h.roomId == roomId).toList();
   }
 
   static Future<void> saveHistory(HistoryItem item) async {
     final prefs = await SharedPreferences.getInstance();
     final jsonStr = prefs.getString(_historyKey);
     List list = jsonStr != null ? jsonDecode(jsonStr) : [];
-
     final idx = list.indexWhere((h) => h['id'] == item.id);
     if (idx >= 0) {
       list[idx] = item.toJson();
@@ -166,13 +165,11 @@ class Storage {
     final jsonStr = prefs.getString(_historyKey);
     if (jsonStr == null) return [];
     final List list = jsonDecode(jsonStr);
-    return list
-        .map((e) => HistoryItem.fromJson(Map<String, dynamic>.from(e)))
-        .where((h) => roomIds.contains(h.roomId))
-        .toList();
+    return list.map((e) => HistoryItem.fromJson(Map<String, dynamic>.from(e)))
+        .where((h) => roomIds.contains(h.roomId)).toList();
   }
 
-  // --- PRO-ВЕРСИЯ ---
+  // --- PRO / ТАРИФ ---
   static Future<bool> getIsPro() async {
     final prefs = await SharedPreferences.getInstance();
     return prefs.getBool('isPro') ?? false;
@@ -183,7 +180,7 @@ class Storage {
     await prefs.setBool('isPro', val);
   }
 
-  // --- БЕТА-ТЕСТ (ТАЙМЕР) ---
+  // --- ТАЙМЕР ТРИАЛА ---
   static Future<void> initInstallDate() async {
     final prefs = await SharedPreferences.getInstance();
     if (!prefs.containsKey('first_install_date')) {
@@ -199,7 +196,7 @@ class Storage {
     return DateTime.now().difference(date).inDays;
   }
 
-  // --- ДАННЫЕ КОМПАНИИ (ДЛЯ КП) ---
+  // --- КОМПАНИЯ (расширенные реквизиты) ---
   static Future<Map<String, String>> getCompanyProfile() async {
     final prefs = await SharedPreferences.getInstance();
     return {
@@ -207,19 +204,36 @@ class Storage {
       'phone': prefs.getString('comp_phone') ?? '',
       'email': prefs.getString('comp_email') ?? '',
       'site': prefs.getString('comp_site') ?? '',
+      'inn': prefs.getString('comp_inn') ?? '',
+      'ogrn': prefs.getString('comp_ogrn') ?? '',
+      'legal_address': prefs.getString('comp_legal_address') ?? '',
+      'bank': prefs.getString('comp_bank') ?? '',
+      'bik': prefs.getString('comp_bik') ?? '',
+      'rs': prefs.getString('comp_rs') ?? '',
+      'ks': prefs.getString('comp_ks') ?? '',
     };
   }
 
   static Future<void> saveCompanyProfile(
-      String name, String phone, String email, String site) async {
+    String name, String phone, String email, String site, {
+    String inn = '', String ogrn = '', String legalAddress = '',
+    String bank = '', String bik = '', String rs = '', String ks = '',
+  }) async {
     final prefs = await SharedPreferences.getInstance();
     await prefs.setString('comp_name', name);
     await prefs.setString('comp_phone', phone);
     await prefs.setString('comp_email', email);
     await prefs.setString('comp_site', site);
+    await prefs.setString('comp_inn', inn);
+    await prefs.setString('comp_ogrn', ogrn);
+    await prefs.setString('comp_legal_address', legalAddress);
+    await prefs.setString('comp_bank', bank);
+    await prefs.setString('comp_bik', bik);
+    await prefs.setString('comp_rs', rs);
+    await prefs.setString('comp_ks', ks);
   }
 
-  // --- ЦЕНЫ НА МАТЕРИАЛЫ И НАЦЕНКА ---
+  // --- ЦЕНЫ / НАЦЕНКА ---
   static Future<Map<String, double>> getMaterialPrices() async {
     final prefs = await SharedPreferences.getInstance();
     final jsonStr = prefs.getString('material_prices');
@@ -243,7 +257,7 @@ class Storage {
     await prefs.setDouble('markup_percent', markup);
   }
 
-  // --- СПРАВОЧНИК РАБОТ ---
+  // --- РАБОТЫ ---
   static Future<Map<String, dynamic>> getWorks() async {
     final prefs = await SharedPreferences.getInstance();
     final jsonStr = prefs.getString('works_data');
@@ -256,7 +270,6 @@ class Storage {
     await prefs.setString('works_data', jsonEncode(works));
   }
 
-  // --- РАБОТЫ ДЛЯ КОНКРЕТНОГО ПРОЕКТА ---
   static Future<List<Map<String, dynamic>>> getProjectWorks(String projectId) async {
     final prefs = await SharedPreferences.getInstance();
     final jsonStr = prefs.getString('project_works_$projectId');
@@ -265,13 +278,12 @@ class Storage {
     return list.map((e) => Map<String, dynamic>.from(e)).toList();
   }
 
-  static Future<void> saveProjectWorks(
-      String projectId, List<Map<String, dynamic>> works) async {
+  static Future<void> saveProjectWorks(String projectId, List<Map<String, dynamic>> works) async {
     final prefs = await SharedPreferences.getInstance();
     await prefs.setString('project_works_$projectId', jsonEncode(works));
   }
 
-  // --- ДОСТАВКА И СОХРАНЕННЫЕ СМЕТЫ ---
+  // --- ДОСТАВКА / ВЕРСИИ СМЕТ ---
   static Future<double> getDeliveryCost(String projectId) async {
     final prefs = await SharedPreferences.getInstance();
     return prefs.getDouble('delivery_cost_$projectId') ?? 0.0;
@@ -287,17 +299,38 @@ class Storage {
     final jsonStr = prefs.getString('saved_estimates_$projectId');
     if (jsonStr == null) return [];
     final List list = jsonDecode(jsonStr);
-    return list
-        .map((e) => SavedEstimate.fromJson(Map<String, dynamic>.from(e)))
-        .toList();
+    return list.map((e) => SavedEstimate.fromJson(Map<String, dynamic>.from(e))).toList();
   }
 
-  static Future<void> saveEstimate(String projectId, SavedEstimate est) async {
+  static Future<int> _nextEstimateVersion(String projectId) async {
+    final list = await getSavedEstimates(projectId);
+    int maxV = 0;
+    for (var e in list) {
+      if (e.version > maxV) maxV = e.version;
+    }
+    return maxV + 1;
+  }
+
+  static Future<SavedEstimate> saveEstimate(String projectId, SavedEstimate est) async {
     final prefs = await SharedPreferences.getInstance();
     final list = await getSavedEstimates(projectId);
-    list.add(est);
+    final version = await _nextEstimateVersion(projectId);
+    final saved = est.copyWith(version: version);
+    list.add(saved);
     await prefs.setString('saved_estimates_$projectId',
         jsonEncode(list.map((e) => e.toJson()).toList()));
+    return saved;
+  }
+
+  static Future<void> updateEstimateMeta(String projectId, SavedEstimate est) async {
+    final prefs = await SharedPreferences.getInstance();
+    final list = await getSavedEstimates(projectId);
+    final idx = list.indexWhere((e) => e.id == est.id);
+    if (idx >= 0) {
+      list[idx] = est;
+      await prefs.setString('saved_estimates_$projectId',
+          jsonEncode(list.map((e) => e.toJson()).toList()));
+    }
   }
 
   static Future<void> deleteEstimate(String projectId, String estId) async {
@@ -308,194 +341,202 @@ class Storage {
         jsonEncode(list.map((e) => e.toJson()).toList()));
   }
 
-  // --- ШАБЛОНЫ ПРОЕКТОВ (ПЕРЕСЧИТАННЫЕ ВСТРОЕННЫЕ) ---
+  // --- АКТЫ КС-2 ---
+  static Future<List<WorkAct>> getActs(String projectId) async {
+    final prefs = await SharedPreferences.getInstance();
+    final jsonStr = prefs.getString(_actsKey);
+    if (jsonStr == null) return [];
+    final List list = jsonDecode(jsonStr);
+    return list.map((e) => WorkAct.fromJson(Map<String, dynamic>.from(e)))
+        .where((a) => a.projectId == projectId).toList();
+  }
+
+  static Future<String> nextActNumber(String projectId) async {
+    final acts = await getActs(projectId);
+    int maxNum = 0;
+    final year = DateTime.now().year;
+    final reg = RegExp(r'^А-(\d+)/');
+    for (var a in acts) {
+      final m = reg.firstMatch(a.number);
+      if (m != null) {
+        final n = int.tryParse(m.group(1) ?? '') ?? 0;
+        if (n > maxNum) maxNum = n;
+      }
+    }
+    final next = maxNum + 1;
+    return 'А-${next.toString().padLeft(2, '0')}/$year/СК360';
+  }
+
+  static Future<String> nextContractNumber(String projectId) async {
+    final prefs = await SharedPreferences.getInstance();
+    final year = DateTime.now().year;
+    int maxNum = 0;
+    final reg = RegExp(r'^Д-(\d+)/');
+    final projects = await getProjects();
+    for (var p in projects) {
+      final m = reg.firstMatch(p.contractNumber);
+      if (m != null) {
+        final n = int.tryParse(m.group(1) ?? '') ?? 0;
+        if (n > maxNum) maxNum = n;
+      }
+    }
+    final next = maxNum + 1;
+    return 'Д-${next.toString().padLeft(2, '0')}/$year/СК360';
+  }
+
+  static Future<void> saveAct(WorkAct act) async {
+    final prefs = await SharedPreferences.getInstance();
+    final jsonStr = prefs.getString(_actsKey);
+    List list = jsonStr != null ? jsonDecode(jsonStr) : [];
+    final idx = list.indexWhere((a) => a['id'] == act.id);
+    if (idx >= 0) {
+      list[idx] = act.toJson();
+    } else {
+      list.add(act.toJson());
+    }
+    await prefs.setString(_actsKey, jsonEncode(list));
+  }
+
+  static Future<void> deleteAct(String actId) async {
+    final prefs = await SharedPreferences.getInstance();
+    final jsonStr = prefs.getString(_actsKey);
+    if (jsonStr == null) return;
+    List list = jsonDecode(jsonStr);
+    list.removeWhere((a) => a['id'] == actId);
+    await prefs.setString(_actsKey, jsonEncode(list));
+  }
+
+  // --- ШАБЛОНЫ ---
   static List<ProjectTemplate> _builtInTemplates() {
     return [
-      // ================= ГАРАЖ 6×8 (48 м²) =================
       ProjectTemplate(
         id: 'builtin_garage',
         name: 'Гараж 6×8',
         stages: [
-          TemplateStage(
-            name: 'Фундамент',
-            materials: [
-              MaterialItem(name: 'Бетон М300', qty: 10.0, unit: 'м³'),
-              MaterialItem(name: 'Арматура', qty: 600.0, unit: 'м.п.'),
-              MaterialItem(name: 'Песок', qty: 5.0, unit: 'м³'),
-              MaterialItem(name: 'Щебень', qty: 8.0, unit: 'м³'),
-              MaterialItem(name: 'Геотекстиль', qty: 55.0, unit: 'м²'),
-              MaterialItem(name: 'Доска опалубки 40х150 (6м)', qty: 20.0, unit: 'шт'),
-              MaterialItem(name: 'Гвозди 3.5х90 (опалубка)', qty: 400.0, unit: 'шт'),
-              MaterialItem(name: 'Саморезы 4.2х75 (опалубка)', qty: 250.0, unit: 'шт'),
-            ],
-            works: [
-              {'name': 'Земляные работы (м³)', 'price': 800.0, 'qty': 25.0},
-              {'name': 'Заливка фундамента (м³)', 'price': 3000.0, 'qty': 10.0},
-              {'name': 'Вязка арматуры (м.п.)', 'price': 30.0, 'qty': 600.0},
-            ],
-          ),
-          TemplateStage(
-            name: 'Стены',
-            materials: [
-              MaterialItem(name: 'Кирпич', qty: 8000.0, unit: 'шт'),
-              MaterialItem(name: 'Раствор', qty: 5.0, unit: 'м³'),
-            ],
-            works: [
-              {'name': 'Кладка стен (м³)', 'price': 2500.0, 'qty': 20.0},
-            ],
-          ),
-          TemplateStage(
-            name: 'Кровля',
-            materials: [
-              MaterialItem(name: 'Металлочерепица Монтеррей', qty: 65.0, unit: 'м²'),
-              MaterialItem(name: 'Утеплитель', qty: 55.0, unit: 'м²'),
-              MaterialItem(name: 'Мембрана', qty: 55.0, unit: 'м²'),
-              MaterialItem(name: 'Пароизоляция', qty: 55.0, unit: 'м²'),
-              MaterialItem(name: 'Вентбрусок 50х50', qty: 130.0, unit: 'м.п.'),
-            ],
-            works: [
-              {'name': 'Монтаж кровли (м²)', 'price': 1200.0, 'qty': 65.0},
-              {'name': 'Утепление кровли (м²)', 'price': 400.0, 'qty': 55.0},
-            ],
-          ),
-          TemplateStage(
-            name: 'Полы',
-            materials: [
-              MaterialItem(name: 'Бетон М300', qty: 4.0, unit: 'м³'),
-              MaterialItem(name: 'Арм. сетка', qty: 55.0, unit: 'м²'),
-            ],
-            works: [
-              {'name': 'Стяжка пола (м²)', 'price': 600.0, 'qty': 48.0},
-            ],
-          ),
+          TemplateStage(name: 'Фундамент', materials: [
+            MaterialItem(name: 'Бетон М300', qty: 10.0, unit: 'м³'),
+            MaterialItem(name: 'Арматура', qty: 600.0, unit: 'м.п.'),
+            MaterialItem(name: 'Песок', qty: 5.0, unit: 'м³'),
+            MaterialItem(name: 'Щебень', qty: 8.0, unit: 'м³'),
+            MaterialItem(name: 'Геотекстиль', qty: 55.0, unit: 'м²'),
+            MaterialItem(name: 'Доска опалубки 40х150 (6м)', qty: 20.0, unit: 'шт'),
+            MaterialItem(name: 'Гвозди 3.5х90 (опалубка)', qty: 400.0, unit: 'шт'),
+            MaterialItem(name: 'Саморезы 4.2х75 (опалубка)', qty: 250.0, unit: 'шт'),
+          ], works: [
+            {'name': 'Земляные работы (м³)', 'price': 800.0, 'qty': 25.0},
+            {'name': 'Заливка фундамента (м³)', 'price': 3000.0, 'qty': 10.0},
+            {'name': 'Вязка арматуры (м.п.)', 'price': 30.0, 'qty': 600.0},
+          ]),
+          TemplateStage(name: 'Стены', materials: [
+            MaterialItem(name: 'Кирпич', qty: 8000.0, unit: 'шт'),
+            MaterialItem(name: 'Раствор', qty: 5.0, unit: 'м³'),
+          ], works: [
+            {'name': 'Кладка стен (м³)', 'price': 2500.0, 'qty': 20.0},
+          ]),
+          TemplateStage(name: 'Кровля', materials: [
+            MaterialItem(name: 'Металлочерепица Монтеррей', qty: 65.0, unit: 'м²'),
+            MaterialItem(name: 'Утеплитель', qty: 55.0, unit: 'м²'),
+            MaterialItem(name: 'Мембрана', qty: 55.0, unit: 'м²'),
+            MaterialItem(name: 'Пароизоляция', qty: 55.0, unit: 'м²'),
+            MaterialItem(name: 'Вентбрусок 50х50', qty: 130.0, unit: 'м.п.'),
+          ], works: [
+            {'name': 'Монтаж кровли (м²)', 'price': 1200.0, 'qty': 65.0},
+            {'name': 'Утепление кровли (м²)', 'price': 400.0, 'qty': 55.0},
+          ]),
+          TemplateStage(name: 'Полы', materials: [
+            MaterialItem(name: 'Бетон М300', qty: 4.0, unit: 'м³'),
+            MaterialItem(name: 'Арм. сетка', qty: 55.0, unit: 'м²'),
+          ], works: [
+            {'name': 'Стяжка пола (м²)', 'price': 600.0, 'qty': 48.0},
+          ]),
         ],
       ),
-
-      // ================= ХОЗБЛОК 3×6 (18 м²) =================
       ProjectTemplate(
         id: 'builtin_utility',
         name: 'Хозблок 3×6',
         stages: [
-          TemplateStage(
-            name: 'Фундамент',
-            materials: [
-              MaterialItem(name: 'Бетон М300', qty: 3.0, unit: 'м³'),
-              MaterialItem(name: 'Арматура', qty: 200.0, unit: 'м.п.'),
-              MaterialItem(name: 'Песок', qty: 2.0, unit: 'м³'),
-              MaterialItem(name: 'Щебень', qty: 3.0, unit: 'м³'),
-              MaterialItem(name: 'Геотекстиль', qty: 22.0, unit: 'м²'),
-            ],
-            works: [
-              {'name': 'Земляные работы (м³)', 'price': 800.0, 'qty': 10.0},
-              {'name': 'Заливка фундамента (м³)', 'price': 3000.0, 'qty': 3.0},
-            ],
-          ),
-          TemplateStage(
-            name: 'Стены',
-            materials: [
-              MaterialItem(name: 'Кирпич', qty: 3500.0, unit: 'шт'),
-              MaterialItem(name: 'Раствор', qty: 2.0, unit: 'м³'),
-            ],
-            works: [
-              {'name': 'Кладка стен (м³)', 'price': 2500.0, 'qty': 8.0},
-            ],
-          ),
-          TemplateStage(
-            name: 'Кровля',
-            materials: [
-              MaterialItem(name: 'Металлочерепица Монтеррей', qty: 25.0, unit: 'м²'),
-              MaterialItem(name: 'Утеплитель', qty: 20.0, unit: 'м²'),
-              MaterialItem(name: 'Мембрана', qty: 20.0, unit: 'м²'),
-              MaterialItem(name: 'Пароизоляция', qty: 20.0, unit: 'м²'),
-            ],
-            works: [
-              {'name': 'Монтаж кровли (м²)', 'price': 1200.0, 'qty': 25.0},
-            ],
-          ),
-          TemplateStage(
-            name: 'Полы',
-            materials: [
-              MaterialItem(name: 'Бетон М300', qty: 1.5, unit: 'м³'),
-              MaterialItem(name: 'Арм. сетка', qty: 20.0, unit: 'м²'),
-            ],
-            works: [
-              {'name': 'Стяжка пола (м²)', 'price': 600.0, 'qty': 18.0},
-            ],
-          ),
+          TemplateStage(name: 'Фундамент', materials: [
+            MaterialItem(name: 'Бетон М300', qty: 3.0, unit: 'м³'),
+            MaterialItem(name: 'Арматура', qty: 200.0, unit: 'м.п.'),
+            MaterialItem(name: 'Песок', qty: 2.0, unit: 'м³'),
+            MaterialItem(name: 'Щебень', qty: 3.0, unit: 'м³'),
+            MaterialItem(name: 'Геотекстиль', qty: 22.0, unit: 'м²'),
+          ], works: [
+            {'name': 'Земляные работы (м³)', 'price': 800.0, 'qty': 10.0},
+            {'name': 'Заливка фундамента (м³)', 'price': 3000.0, 'qty': 3.0},
+          ]),
+          TemplateStage(name: 'Стены', materials: [
+            MaterialItem(name: 'Кирпич', qty: 3500.0, unit: 'шт'),
+            MaterialItem(name: 'Раствор', qty: 2.0, unit: 'м³'),
+          ], works: [
+            {'name': 'Кладка стен (м³)', 'price': 2500.0, 'qty': 8.0},
+          ]),
+          TemplateStage(name: 'Кровля', materials: [
+            MaterialItem(name: 'Металлочерепица Монтеррей', qty: 25.0, unit: 'м²'),
+            MaterialItem(name: 'Утеплитель', qty: 20.0, unit: 'м²'),
+            MaterialItem(name: 'Мембрана', qty: 20.0, unit: 'м²'),
+            MaterialItem(name: 'Пароизоляция', qty: 20.0, unit: 'м²'),
+          ], works: [
+            {'name': 'Монтаж кровли (м²)', 'price': 1200.0, 'qty': 25.0},
+          ]),
+          TemplateStage(name: 'Полы', materials: [
+            MaterialItem(name: 'Бетон М300', qty: 1.5, unit: 'м³'),
+            MaterialItem(name: 'Арм. сетка', qty: 20.0, unit: 'м²'),
+          ], works: [
+            {'name': 'Стяжка пола (м²)', 'price': 600.0, 'qty': 18.0},
+          ]),
         ],
       ),
-
-      // ================= САДОВЫЙ ДОМ 6×9 (54 м²) =================
       ProjectTemplate(
         id: 'builtin_garden',
         name: 'Садовый дом 6×9',
         stages: [
-          TemplateStage(
-            name: 'Фундамент',
-            materials: [
-              MaterialItem(name: 'Бетон М300', qty: 12.0, unit: 'м³'),
-              MaterialItem(name: 'Арматура', qty: 700.0, unit: 'м.п.'),
-              MaterialItem(name: 'Песок', qty: 6.0, unit: 'м³'),
-              MaterialItem(name: 'Щебень', qty: 10.0, unit: 'м³'),
-              MaterialItem(name: 'Геотекстиль', qty: 60.0, unit: 'м²'),
-              MaterialItem(name: 'Доска опалубки 40х150 (6м)', qty: 24.0, unit: 'шт'),
-              MaterialItem(name: 'Гвозди 3.5х90 (опалубка)', qty: 450.0, unit: 'шт'),
-              MaterialItem(name: 'Саморезы 4.2х75 (опалубка)', qty: 280.0, unit: 'шт'),
-            ],
-            works: [
-              {'name': 'Земляные работы (м³)', 'price': 800.0, 'qty': 30.0},
-              {'name': 'Заливка фундамента (м³)', 'price': 3000.0, 'qty': 12.0},
-              {'name': 'Вязка арматуры (м.п.)', 'price': 30.0, 'qty': 700.0},
-            ],
-          ),
-          TemplateStage(
-            name: 'Стены',
-            materials: [
-              MaterialItem(name: 'Кирпич', qty: 12000.0, unit: 'шт'),
-              MaterialItem(name: 'Раствор', qty: 7.0, unit: 'м³'),
-            ],
-            works: [
-              {'name': 'Кладка стен (м³)', 'price': 2500.0, 'qty': 28.0},
-            ],
-          ),
-          TemplateStage(
-            name: 'Кровля',
-            materials: [
-              MaterialItem(name: 'Металлочерепица Монтеррей', qty: 80.0, unit: 'м²'),
-              MaterialItem(name: 'Утеплитель', qty: 65.0, unit: 'м²'),
-              MaterialItem(name: 'Мембрана', qty: 65.0, unit: 'м²'),
-              MaterialItem(name: 'Пароизоляция', qty: 65.0, unit: 'м²'),
-              MaterialItem(name: 'Вентбрусок 50х50', qty: 160.0, unit: 'м.п.'),
-            ],
-            works: [
-              {'name': 'Монтаж кровли (м²)', 'price': 1200.0, 'qty': 80.0},
-              {'name': 'Утепление кровли (м²)', 'price': 400.0, 'qty': 65.0},
-            ],
-          ),
-          TemplateStage(
-            name: 'Полы',
-            materials: [
-              MaterialItem(name: 'Бетон М300', qty: 5.0, unit: 'м³'),
-              MaterialItem(name: 'Арм. сетка', qty: 60.0, unit: 'м²'),
-            ],
-            works: [
-              {'name': 'Стяжка пола (м²)', 'price': 600.0, 'qty': 54.0},
-            ],
-          ),
-          TemplateStage(
-            name: 'Отделка',
-            materials: [
-              MaterialItem(name: 'ГКЛ', qty: 40.0, unit: 'шт'),
-              MaterialItem(name: 'Шпаклёвка старт', qty: 200.0, unit: 'кг'),
-              MaterialItem(name: 'Шпаклёвка финиш', qty: 150.0, unit: 'кг'),
-              MaterialItem(name: 'Грунтовка', qty: 40.0, unit: 'л'),
-              MaterialItem(name: 'Плитка (стены)', qty: 20.0, unit: 'м²'),
-            ],
-            works: [
-              {'name': 'Монтаж ГКЛ (м²)', 'price': 500.0, 'qty': 54.0},
-              {'name': 'Укладка плитки (м²)', 'price': 800.0, 'qty': 20.0},
-            ],
-          ),
+          TemplateStage(name: 'Фундамент', materials: [
+            MaterialItem(name: 'Бетон М300', qty: 12.0, unit: 'м³'),
+            MaterialItem(name: 'Арматура', qty: 700.0, unit: 'м.п.'),
+            MaterialItem(name: 'Песок', qty: 6.0, unit: 'м³'),
+            MaterialItem(name: 'Щебень', qty: 10.0, unit: 'м³'),
+            MaterialItem(name: 'Геотекстиль', qty: 60.0, unit: 'м²'),
+            MaterialItem(name: 'Доска опалубки 40х150 (6м)', qty: 24.0, unit: 'шт'),
+            MaterialItem(name: 'Гвозди 3.5х90 (опалубка)', qty: 450.0, unit: 'шт'),
+            MaterialItem(name: 'Саморезы 4.2х75 (опалубка)', qty: 280.0, unit: 'шт'),
+          ], works: [
+            {'name': 'Земляные работы (м³)', 'price': 800.0, 'qty': 30.0},
+            {'name': 'Заливка фундамента (м³)', 'price': 3000.0, 'qty': 12.0},
+            {'name': 'Вязка арматуры (м.п.)', 'price': 30.0, 'qty': 700.0},
+          ]),
+          TemplateStage(name: 'Стены', materials: [
+            MaterialItem(name: 'Кирпич', qty: 12000.0, unit: 'шт'),
+            MaterialItem(name: 'Раствор', qty: 7.0, unit: 'м³'),
+          ], works: [
+            {'name': 'Кладка стен (м³)', 'price': 2500.0, 'qty': 28.0},
+          ]),
+          TemplateStage(name: 'Кровля', materials: [
+            MaterialItem(name: 'Металлочерепица Монтеррей', qty: 80.0, unit: 'м²'),
+            MaterialItem(name: 'Утеплитель', qty: 65.0, unit: 'м²'),
+            MaterialItem(name: 'Мембрана', qty: 65.0, unit: 'м²'),
+            MaterialItem(name: 'Пароизоляция', qty: 65.0, unit: 'м²'),
+            MaterialItem(name: 'Вентбрусок 50х50', qty: 160.0, unit: 'м.п.'),
+          ], works: [
+            {'name': 'Монтаж кровли (м²)', 'price': 1200.0, 'qty': 80.0},
+            {'name': 'Утепление кровли (м²)', 'price': 400.0, 'qty': 65.0},
+          ]),
+          TemplateStage(name: 'Полы', materials: [
+            MaterialItem(name: 'Бетон М300', qty: 5.0, unit: 'м³'),
+            MaterialItem(name: 'Арм. сетка', qty: 60.0, unit: 'м²'),
+          ], works: [
+            {'name': 'Стяжка пола (м²)', 'price': 600.0, 'qty': 54.0},
+          ]),
+          TemplateStage(name: 'Отделка', materials: [
+            MaterialItem(name: 'ГКЛ', qty: 40.0, unit: 'шт'),
+            MaterialItem(name: 'Шпаклёвка старт', qty: 200.0, unit: 'кг'),
+            MaterialItem(name: 'Шпаклёвка финиш', qty: 150.0, unit: 'кг'),
+            MaterialItem(name: 'Грунтовка', qty: 40.0, unit: 'л'),
+            MaterialItem(name: 'Плитка (стены)', qty: 20.0, unit: 'м²'),
+          ], works: [
+            {'name': 'Монтаж ГКЛ (м²)', 'price': 500.0, 'qty': 54.0},
+            {'name': 'Укладка плитки (м²)', 'price': 800.0, 'qty': 20.0},
+          ]),
         ],
       ),
     ];
@@ -504,37 +545,26 @@ class Storage {
   static Future<List<ProjectTemplate>> getTemplates() async {
     final prefs = await SharedPreferences.getInstance();
     final jsonStr = prefs.getString(_templatesKey);
-
-    // Всегда возвращаем встроенные (актуальные) + пользовательские
     final builtIn = _builtInTemplates();
     if (jsonStr == null) {
-      await prefs.setString(
-          _templatesKey, jsonEncode(builtIn.map((e) => e.toJson()).toList()));
+      await prefs.setString(_templatesKey, jsonEncode(builtIn.map((e) => e.toJson()).toList()));
       return builtIn;
     }
-
     final List list = jsonDecode(jsonStr);
-    final stored =
-        list.map((e) => ProjectTemplate.fromJson(Map<String, dynamic>.from(e))).toList();
+    final stored = list.map((e) => ProjectTemplate.fromJson(Map<String, dynamic>.from(e))).toList();
     final storedIds = stored.map((t) => t.id).toSet();
-
-    // Заменяем встроенные на актуальные (на случай обновления), сохраняя пользовательские
     final userTemplates = stored.where((t) => !t.id.startsWith('builtin_')).toList();
     final merged = <ProjectTemplate>[...builtIn, ...userTemplates];
-
-    // Если состав встроенных изменился или что-то добавилось — сохраняем
     final mergedIds = merged.map((t) => t.id).toSet();
     if (stored.length != merged.length || !storedIds.containsAll(mergedIds)) {
       await _saveTemplatesRaw(merged);
     }
-
     return merged;
   }
 
   static Future<void> _saveTemplatesRaw(List<ProjectTemplate> list) async {
     final prefs = await SharedPreferences.getInstance();
-    await prefs.setString(
-        _templatesKey, jsonEncode(list.map((e) => e.toJson()).toList()));
+    await prefs.setString(_templatesKey, jsonEncode(list.map((e) => e.toJson()).toList()));
   }
 
   static Future<void> saveTemplate(ProjectTemplate template) async {
@@ -558,11 +588,9 @@ class Storage {
     await _saveTemplatesRaw(list);
   }
 
-  static Future<ProjectTemplate> saveProjectAsTemplate(
-      String templateName, Project project) async {
+  static Future<ProjectTemplate> saveProjectAsTemplate(String templateName, Project project) async {
     final rooms = await getRooms(project.id);
     final projectWorks = await getProjectWorks(project.id);
-
     final stages = <TemplateStage>[];
     for (var room in rooms) {
       final hist = await getHistory(room.id);
@@ -577,64 +605,42 @@ class Storage {
     if (projectWorks.isNotEmpty) {
       stages.add(TemplateStage(name: 'Работы', materials: [], works: projectWorks));
     }
-
-    final tpl = ProjectTemplate(
-      id: const Uuid().v4(),
-      name: templateName,
-      stages: stages,
-    );
+    final tpl = ProjectTemplate(id: const Uuid().v4(), name: templateName, stages: stages);
     await saveTemplate(tpl);
     return tpl;
   }
 
   static Future<Project> createProjectFromTemplate(
     ProjectTemplate template, {
-    required String name,
-    required String clientName,
-    required String address,
-    required String phone,
+    required String name, required String clientName,
+    required String address, required String phone,
   }) async {
     final projectId = const Uuid().v4();
-    final project = Project(
-      id: projectId,
-      name: name,
-      clientName: clientName,
-      address: address,
-      phone: phone,
-    );
+    final project = Project(id: projectId, name: name, clientName: clientName, address: address, phone: phone);
     await addProject(project);
 
     final allWorks = <Map<String, dynamic>>[];
     for (var stage in template.stages) {
-      final room = Room(
-        id: const Uuid().v4(),
-        projectId: projectId,
-        name: stage.name,
-      );
+      final room = Room(id: const Uuid().v4(), projectId: projectId, name: stage.name);
       await addRoom(room);
-
       if (stage.materials.isNotEmpty) {
         await saveHistory(HistoryItem(
-          id: const Uuid().v4(),
-          roomId: room.id,
+          id: const Uuid().v4(), roomId: room.id,
           calculatorName: 'Из шаблона',
           resultText: 'Материалы из шаблона «${template.name}»',
           date: DateTime.now().toString().substring(0, 16),
-          inputs: {},
-          materials: stage.materials,
+          inputs: {}, materials: stage.materials,
         ));
       }
       allWorks.addAll(stage.works);
     }
-
     if (allWorks.isNotEmpty) {
       await saveProjectWorks(projectId, allWorks);
     }
-
     return project;
   }
 
-  // --- МИГРАЦИЯ БАЗЫ ДАННЫХ (АВТООБНОВЛЕНИЕ) ---
+  // --- МИГРАЦИЯ ---
   static Future<void> checkAndMigrate() async {
     final prefs = await SharedPreferences.getInstance();
     final dbVersion = prefs.getInt('db_version') ?? 1;
@@ -642,46 +648,33 @@ class Storage {
     if (dbVersion < 2) {
       final currentPrices = await getMaterialPrices();
       final Map<String, double> newMaterials = {
-        'Вязальная проволока': 120.0,
-        'Геотекстиль': 50.0,
-        'Доска опалубки 40х150 (6м)': 600.0,
-        'Гвозди 3.5х90 (опалубка)': 2.0,
-        'Саморезы 4.2х75 (опалубка)': 3.0,
-        'Крепёж ГКЛ': 2.0,
-        'Крепеж каркаса': 1.0,
-        'Утеплитель': 300.0,
-        'Мембрана': 50.0,
-        'Пароизоляция': 60.0,
-        'Профнастил М20': 600.0,
+        'Вязальная проволока': 120.0, 'Геотекстиль': 50.0,
+        'Доска опалубки 40х150 (6м)': 600.0, 'Гвозди 3.5х90 (опалубка)': 2.0,
+        'Саморезы 4.2х75 (опалубка)': 3.0, 'Крепёж ГКЛ': 2.0,
+        'Крепеж каркаса': 1.0, 'Утеплитель': 300.0, 'Мембрана': 50.0,
+        'Пароизоляция': 60.0, 'Профнастил М20': 600.0,
         'Металлочерепица Монтеррей': 700.0,
       };
       for (var entry in newMaterials.entries) {
-        if (!currentPrices.containsKey(entry.key)) {
-          currentPrices[entry.key] = entry.value;
-        }
+        if (!currentPrices.containsKey(entry.key)) currentPrices[entry.key] = entry.value;
       }
       await saveMaterialPrices(currentPrices);
     }
 
     if (dbVersion < 3) {
       final keys = prefs.getKeys().where((k) => k.startsWith('saved_estimates_')).toList();
-      for (var key in keys) {
-        await prefs.remove(key);
-      }
+      for (var key in keys) { await prefs.remove(key); }
     }
 
-    // v4: пересчитанные встроенные шаблоны
     if (dbVersion < 4) {
       final keys = prefs.getKeys().where((k) => k.startsWith('project_templates')).toList();
-      for (var key in keys) {
-        await prefs.remove(key);
-      }
+      for (var key in keys) { await prefs.remove(key); }
     }
 
     await prefs.setInt('db_version', 4);
   }
 
-  // --- РЕЗЕРВНОЕ КОПИРОВАНИЕ ---
+  // --- БЭКАП ---
   static Future<String> exportAllData() async {
     final prefs = await SharedPreferences.getInstance();
     final Map<String, dynamic> allData = {};

@@ -7,9 +7,11 @@ import 'package:uuid/uuid.dart';
 import '../models.dart';
 import '../storage.dart';
 import '../utils.dart';
+import '../pdf_service.dart';
 import 'calculator_selector.dart';
 import 'room_details_screen.dart';
 import 'summary_screen.dart';
+import 'acts_screen.dart';
 
 class ProjectDetailsScreen extends StatefulWidget {
   final Project project;
@@ -21,24 +23,60 @@ class ProjectDetailsScreen extends StatefulWidget {
 class _ProjectDetailsScreenState extends State<ProjectDetailsScreen> {
   List<Room> _rooms = [];
   late Project _currentProject;
+  bool _isPro = false;
 
   @override
   void initState() {
     super.initState();
     _currentProject = widget.project;
-    _loadRooms();
+    _load();
   }
 
-  Future<void> _loadRooms() async {
+  Future<void> _load() async {
+    final r = await Storage.getRooms(_currentProject.id);
+    final p = await Storage.getIsPro();
+    if (mounted) {
+      setState(() {
+        _rooms = r;
+        _isPro = p;
+      });
+    }
+  }
+
+  Future<void> _reloadRooms() async {
     final r = await Storage.getRooms(_currentProject.id);
     if (mounted) setState(() => _rooms = r);
   }
+
+  Future<void> _requirePro() async {
+    if (!mounted) return;
+    await showDialog(
+      context: context,
+      builder: (c) => AlertDialog(
+        title: const Text('Доступно в Pro'),
+        content: const Text('Эта функция доступна в Pro-версии. В период бета-теста включите Pro-переключатель в настройках.'),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(c), child: const Text('Понятно')),
+        ],
+      ),
+    );
+  }
+
+  String _fmtDate(DateTime d) =>
+      '${d.day.toString().padLeft(2, '0')}.${d.month.toString().padLeft(2, '0')}.${d.year}';
 
   Future<void> _editProject() async {
     final name = TextEditingController(text: _currentProject.name);
     final client = TextEditingController(text: _currentProject.clientName);
     final address = TextEditingController(text: _currentProject.address);
     final phone = TextEditingController(text: _currentProject.phone);
+    final clientInn = TextEditingController(text: _currentProject.clientInn);
+    final passportSeries = TextEditingController(text: _currentProject.clientPassportSeries);
+    final passportNumber = TextEditingController(text: _currentProject.clientPassportNumber);
+    final passportIssuedBy = TextEditingController(text: _currentProject.clientPassportIssuedBy);
+    final passportIssueDate = TextEditingController(text: _currentProject.clientPassportIssueDate);
+    final regAddress = TextEditingController(text: _currentProject.clientRegistrationAddress);
+    final clientEmail = TextEditingController(text: _currentProject.clientEmail);
 
     await showDialog(
       context: context,
@@ -49,12 +87,30 @@ class _ProjectDetailsScreenState extends State<ProjectDetailsScreen> {
             mainAxisSize: MainAxisSize.min,
             children: [
               TextField(controller: name, decoration: const InputDecoration(labelText: 'Название')),
-              const SizedBox(height: 10),
+              const SizedBox(height: 8),
               TextField(controller: client, decoration: const InputDecoration(labelText: 'Заказчик')),
-              const SizedBox(height: 10),
+              const SizedBox(height: 8),
               TextField(controller: address, decoration: const InputDecoration(labelText: 'Адрес')),
-              const SizedBox(height: 10),
+              const SizedBox(height: 8),
               TextField(controller: phone, decoration: const InputDecoration(labelText: 'Телефон')),
+              const SizedBox(height: 12),
+              const Align(alignment: Alignment.centerLeft, child: Text('Реквизиты заказчика (для договора/акта)', style: TextStyle(fontWeight: FontWeight.w600))),
+              const SizedBox(height: 8),
+              TextField(controller: clientInn, decoration: const InputDecoration(labelText: 'ИНН заказчика')),
+              const SizedBox(height: 8),
+              Row(children: [
+                Expanded(child: TextField(controller: passportSeries, decoration: const InputDecoration(labelText: 'Серия паспорта'))),
+                const SizedBox(width: 8),
+                Expanded(child: TextField(controller: passportNumber, decoration: const InputDecoration(labelText: 'Номер паспорта'))),
+              ]),
+              const SizedBox(height: 8),
+              TextField(controller: passportIssuedBy, decoration: const InputDecoration(labelText: 'Кем выдан')),
+              const SizedBox(height: 8),
+              TextField(controller: passportIssueDate, decoration: const InputDecoration(labelText: 'Дата выдачи')),
+              const SizedBox(height: 8),
+              TextField(controller: regAddress, decoration: const InputDecoration(labelText: 'Адрес регистрации')),
+              const SizedBox(height: 8),
+              TextField(controller: clientEmail, decoration: const InputDecoration(labelText: 'Email заказчика')),
             ],
           ),
         ),
@@ -67,6 +123,13 @@ class _ProjectDetailsScreenState extends State<ProjectDetailsScreen> {
                 clientName: client.text,
                 address: address.text,
                 phone: phone.text,
+                clientInn: clientInn.text,
+                clientPassportSeries: passportSeries.text,
+                clientPassportNumber: passportNumber.text,
+                clientPassportIssuedBy: passportIssuedBy.text,
+                clientPassportIssueDate: passportIssueDate.text,
+                clientRegistrationAddress: regAddress.text,
+                clientEmail: clientEmail.text,
               );
               await Storage.updateProject(updated);
               if (mounted) setState(() => _currentProject = updated);
@@ -80,15 +143,13 @@ class _ProjectDetailsScreenState extends State<ProjectDetailsScreen> {
   }
 
   Future<void> _saveAsTemplate() async {
+    if (!_isPro) { await _requirePro(); return; }
     final nameCtrl = TextEditingController(text: _currentProject.name);
     final ok = await showDialog<bool>(
       context: context,
       builder: (c) => AlertDialog(
         title: const Text('Сохранить как шаблон'),
-        content: TextField(
-          controller: nameCtrl,
-          decoration: const InputDecoration(labelText: 'Название шаблона'),
-        ),
+        content: TextField(controller: nameCtrl, decoration: const InputDecoration(labelText: 'Название шаблона')),
         actions: [
           TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('Отмена')),
           ElevatedButton(onPressed: () => Navigator.pop(c, true), child: const Text('Сохранить')),
@@ -98,9 +159,7 @@ class _ProjectDetailsScreenState extends State<ProjectDetailsScreen> {
     if (ok == true && nameCtrl.text.trim().isNotEmpty) {
       await Storage.saveProjectAsTemplate(nameCtrl.text.trim(), _currentProject);
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Шаблон сохранён!')),
-        );
+        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Шаблон сохранён!')));
       }
     }
   }
@@ -110,11 +169,151 @@ class _ProjectDetailsScreenState extends State<ProjectDetailsScreen> {
     final url = Uri.parse('https://yandex.ru/maps/?text=$query');
     if (!await launchUrl(url, mode: LaunchMode.externalApplication)) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Не удалось открыть карту')),
-        );
+        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Не удалось открыть карту')));
       }
     }
+  }
+
+  Future<double> _contractSum() async {
+    final saved = await Storage.getSavedEstimates(_currentProject.id);
+    if (saved.isEmpty) return 0;
+    saved.sort((a, b) => b.version.compareTo(a.version));
+    return saved.first.totalAmount;
+  }
+
+  Future<void> _createContract() async {
+    if (!_isPro) { await _requirePro(); return; }
+    final saved = await Storage.getSavedEstimates(_currentProject.id);
+    double sum = 0;
+    if (saved.isNotEmpty) {
+      saved.sort((a, b) => b.version.compareTo(a.version));
+      sum = saved.first.totalAmount;
+    } else {
+      // если сметы ещё нет — считаем по текущим данным
+      final history = await Storage.getAllHistoryForProject(_currentProject.id);
+      final prices = await Storage.getMaterialPrices();
+      final markup = await Storage.getMarkup();
+      final works = await Storage.getProjectWorks(_currentProject.id);
+      final delivery = await Storage.getDeliveryCost(_currentProject.id);
+      double mat = 0;
+      for (var h in history) {
+        for (var m in h.materials) {
+          final base = prices[m.name] ?? 0.0;
+          mat += base * (1 + markup / 100) * m.qty;
+        }
+      }
+      double wrk = 0;
+      for (var w in works) {
+        wrk += ((w['price'] as num?)?.toDouble() ?? 0) * ((w['qty'] as num?)?.toDouble() ?? 1);
+      }
+      sum = mat + wrk + delivery;
+    }
+
+    final numberCtrl = TextEditingController(
+        text: _currentProject.contractNumber.isNotEmpty
+            ? _currentProject.contractNumber
+            : await Storage.nextContractNumber(_currentProject.id));
+    final dateCtrl = TextEditingController(
+        text: _currentProject.contractDate.isNotEmpty
+            ? _currentProject.contractDate
+            : _fmtDate(DateTime.now()));
+
+    if (!mounted) return;
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (c) => AlertDialog(
+        title: const Text('Договор подряда'),
+        content: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              TextField(controller: numberCtrl, decoration: const InputDecoration(labelText: 'Номер договора')),
+              const SizedBox(height: 8),
+              TextField(controller: dateCtrl, decoration: const InputDecoration(labelText: 'Дата договора')),
+              const SizedBox(height: 12),
+              Text('Сумма по договору: ${formatNum(sum)} ₽', style: const TextStyle(fontWeight: FontWeight.bold)),
+              const SizedBox(height: 4),
+              Text('Сумма берётся из последней сохранённой сметы (или из текущих расчётов).',
+                  style: TextStyle(fontSize: 11, color: adaptSecondaryText(c))),
+            ],
+          ),
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('Отмена')),
+          ElevatedButton(onPressed: () => Navigator.pop(c, true), child: const Text('Сформировать')),
+        ],
+      ),
+    );
+    if (ok != true) return;
+
+    final updated = _currentProject.copyWith(
+      contractNumber: numberCtrl.text.trim(),
+      contractDate: dateCtrl.text.trim(),
+    );
+    await Storage.updateProject(updated);
+    if (mounted) setState(() => _currentProject = updated);
+
+    try {
+      final bytes = await PdfService.generateContractBytes(updated, numberCtrl.text.trim(), dateCtrl.text.trim(), sum);
+      if (mounted) {
+        Navigator.push(
+          context,
+          MaterialPageRoute(
+            builder: (_) => PdfPreviewScreen(bytes: bytes, filename: 'Договор_${numberCtrl.text.trim().replaceAll(RegExp(r"[^\w\s]+"), '')}.pdf'),
+          ),
+        );
+      }
+    } catch (e) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Ошибка: $e')));
+    }
+  }
+
+  Future<void> _createAppendix() async {
+    if (!_isPro) { await _requirePro(); return; }
+    if (_currentProject.contractNumber.isEmpty) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Сначала сформируйте договор (номер и дата)')),
+        );
+      }
+      return;
+    }
+    try {
+      final history = await Storage.getAllHistoryForProject(_currentProject.id);
+      final rooms = await Storage.getRooms(_currentProject.id);
+      final delivery = await Storage.getDeliveryCost(_currentProject.id);
+      final bytes = await PdfService.generateContractAppendixBytes(
+        _currentProject,
+        _currentProject.contractNumber,
+        _currentProject.contractDate,
+        history,
+        rooms,
+        delivery,
+      );
+      if (mounted) {
+        Navigator.push(
+          context,
+          MaterialPageRoute(
+            builder: (_) => PdfPreviewScreen(
+              bytes: bytes,
+              filename: 'Приложение_${_currentProject.contractNumber.replaceAll(RegExp(r"[^\w\s]+"), '')}.pdf',
+            ),
+          ),
+        );
+      }
+    } catch (e) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Ошибка: $e')));
+    }
+  }
+
+  Future<void> _openActs() async {
+    if (!_isPro) { await _requirePro(); return; }
+    await Navigator.push(
+      context,
+      MaterialPageRoute(builder: (_) => ActsScreen(project: _currentProject)),
+    );
+    _load();
   }
 
   IconData _getIconForRoom(String name) {
@@ -133,26 +332,19 @@ class _ProjectDetailsScreenState extends State<ProjectDetailsScreen> {
       context: context,
       builder: (dialogContext) => AlertDialog(
         title: const Text('Новый этап'),
-        content: TextField(
-          controller: name,
-          decoration: const InputDecoration(labelText: 'Название (Фундамент, Стены...)'),
-        ),
+        content: TextField(controller: name, decoration: const InputDecoration(labelText: 'Название (Фундамент, Стены...)')),
         actions: [
           TextButton(onPressed: () => Navigator.pop(dialogContext), child: const Text('Отмена')),
           ElevatedButton(
             style: ElevatedButton.styleFrom(backgroundColor: Colors.green),
             onPressed: () async {
               if (name.text.isNotEmpty) {
-                final newRoom = Room(
-                  id: const Uuid().v4(),
-                  projectId: _currentProject.id,
-                  name: name.text,
-                );
+                final newRoom = Room(id: const Uuid().v4(), projectId: _currentProject.id, name: name.text);
                 await Storage.addRoom(newRoom);
                 if (dialogContext.mounted) {
                   Navigator.pop(dialogContext);
                   await showCalculatorSelector(context, newRoom.id);
-                  if (mounted) _loadRooms();
+                  if (mounted) _reloadRooms();
                 }
               }
             },
@@ -164,6 +356,7 @@ class _ProjectDetailsScreenState extends State<ProjectDetailsScreen> {
   }
 
   Future<void> _pickRoomPhoto(Room room, {required bool before}) async {
+    if (!_isPro) { await _requirePro(); return; }
     try {
       final picker = ImagePicker();
       final picked = await picker.pickImage(source: ImageSource.gallery, maxWidth: 1600);
@@ -175,17 +368,15 @@ class _ProjectDetailsScreenState extends State<ProjectDetailsScreen> {
           ? room.copyWith(photoBeforePath: newPath)
           : room.copyWith(photoAfterPath: newPath);
       await Storage.updateRoom(updated);
-      _loadRooms();
+      _reloadRooms();
     } catch (e) {
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Ошибка: $e')));
-      }
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Ошибка: $e')));
     }
   }
 
   Future<void> _deleteRoom(Room room, int index) async {
     await Storage.deleteRoom(room.id);
-    _loadRooms();
+    _reloadRooms();
     if (mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
@@ -194,7 +385,7 @@ class _ProjectDetailsScreenState extends State<ProjectDetailsScreen> {
             label: 'Вернуть',
             onPressed: () async {
               await Storage.addRoom(room);
-              _loadRooms();
+              _reloadRooms();
             },
           ),
         ),
@@ -214,11 +405,20 @@ class _ProjectDetailsScreenState extends State<ProjectDetailsScreen> {
         actions: [
           IconButton(onPressed: _editProject, icon: const Icon(Icons.edit)),
           PopupMenuButton<String>(
-            onSelected: (v) {
-              if (v == 'map') _openMap();
-              if (v == 'template') _saveAsTemplate();
+            onSelected: (v) async {
+              switch (v) {
+                case 'contract': await _createContract(); break;
+                case 'appendix': await _createAppendix(); break;
+                case 'acts': await _openActs(); break;
+                case 'map': await _openMap(); break;
+                case 'template': await _saveAsTemplate(); break;
+              }
             },
             itemBuilder: (c) => const [
+              PopupMenuItem(value: 'contract', child: Text('Договор подряда')),
+              PopupMenuItem(value: 'appendix', child: Text('Приложение №1 (смета)')),
+              PopupMenuItem(value: 'acts', child: Text('Акты выполненных работ (КС-2)')),
+              PopupMenuDivider(),
               PopupMenuItem(value: 'map', child: Text('Показать на карте')),
               PopupMenuItem(value: 'template', child: Text('Сохранить как шаблон')),
             ],
@@ -244,23 +444,13 @@ class _ProjectDetailsScreenState extends State<ProjectDetailsScreen> {
                     Row(children: [
                       Icon(Icons.person, size: 16, color: onTint),
                       const SizedBox(width: 8),
-                      Expanded(
-                        child: Text(
-                          'Заказчик: ${_currentProject.clientName}',
-                          style: TextStyle(color: onTint),
-                        ),
-                      ),
+                      Expanded(child: Text('Заказчик: ${_currentProject.clientName}', style: TextStyle(color: onTint))),
                     ]),
                     const SizedBox(height: 8),
                     Row(children: [
                       Icon(Icons.location_on, size: 16, color: onTint),
                       const SizedBox(width: 8),
-                      Expanded(
-                        child: Text(
-                          'Адрес: ${_currentProject.address}',
-                          style: TextStyle(color: onTint),
-                        ),
-                      ),
+                      Expanded(child: Text('Адрес: ${_currentProject.address}', style: TextStyle(color: onTint))),
                       TextButton.icon(
                         onPressed: _openMap,
                         icon: Icon(Icons.map_outlined, size: 18, color: onTint),
@@ -271,13 +461,21 @@ class _ProjectDetailsScreenState extends State<ProjectDetailsScreen> {
                     Row(children: [
                       Icon(Icons.phone, size: 16, color: onTint),
                       const SizedBox(width: 8),
-                      Expanded(
-                        child: Text(
-                          'Телефон: ${_currentProject.phone}',
-                          style: TextStyle(color: onTint),
-                        ),
-                      ),
+                      Expanded(child: Text('Телефон: ${_currentProject.phone}', style: TextStyle(color: onTint))),
                     ]),
+                    if (_currentProject.contractNumber.isNotEmpty) ...[
+                      const SizedBox(height: 8),
+                      Row(children: [
+                        Icon(Icons.description_outlined, size: 16, color: onTint),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: Text(
+                            'Договор № ${_currentProject.contractNumber}${_currentProject.contractDate.isNotEmpty ? ' от ${_currentProject.contractDate}' : ''}',
+                            style: TextStyle(color: onTint),
+                          ),
+                        ),
+                      ]),
+                    ],
                   ],
                 ),
               ),
@@ -301,18 +499,36 @@ class _ProjectDetailsScreenState extends State<ProjectDetailsScreen> {
             ),
           ),
 
-          const SizedBox(height: 20),
+          const SizedBox(height: 12),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16.0),
+            child: Row(children: [
+              Expanded(
+                child: OutlinedButton.icon(
+                  onPressed: _openActs,
+                  icon: const Icon(Icons.assignment_turned_in_outlined),
+                  label: const Text('Акты КС-2'),
+                ),
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: OutlinedButton.icon(
+                  onPressed: _createAppendix,
+                  icon: const Icon(Icons.attach_file),
+                  label: const Text('Смета-приложение'),
+                ),
+              ),
+            ]),
+          ),
+
+          const SizedBox(height: 16),
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 16.0),
             child: Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
                 const Text('Этапы работ:', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
-                TextButton.icon(
-                  onPressed: _addRoomAndCalculate,
-                  icon: const Icon(Icons.add),
-                  label: const Text('Добавить'),
-                ),
+                TextButton.icon(onPressed: _addRoomAndCalculate, icon: const Icon(Icons.add), label: const Text('Добавить')),
               ],
             ),
           ),
@@ -357,27 +573,15 @@ class _ProjectDetailsScreenState extends State<ProjectDetailsScreen> {
                                       projectName: _currentProject.name,
                                     ),
                                   ))
-                                  .then((_) => _loadRooms()),
+                                  .then((_) => _reloadRooms()),
                             ),
                             Padding(
                               padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
-                              child: Row(
-                                children: [
-                                  _photoSlot(
-                                    context,
-                                    label: 'До',
-                                    path: hasBefore ? room.photoBeforePath : null,
-                                    onTap: () => _pickRoomPhoto(room, before: true),
-                                  ),
-                                  const SizedBox(width: 8),
-                                  _photoSlot(
-                                    context,
-                                    label: 'После',
-                                    path: hasAfter ? room.photoAfterPath : null,
-                                    onTap: () => _pickRoomPhoto(room, before: false),
-                                  ),
-                                ],
-                              ),
+                              child: Row(children: [
+                                _photoSlot(context, label: 'До', path: hasBefore ? room.photoBeforePath : null, onTap: () => _pickRoomPhoto(room, before: true)),
+                                const SizedBox(width: 8),
+                                _photoSlot(context, label: 'После', path: hasAfter ? room.photoAfterPath : null, onTap: () => _pickRoomPhoto(room, before: false)),
+                              ]),
                             ),
                           ],
                         ),
@@ -401,9 +605,7 @@ class _ProjectDetailsScreenState extends State<ProjectDetailsScreen> {
           color: adaptNeutralBg(context),
           borderRadius: BorderRadius.circular(8),
           border: Border.all(color: adaptNeutralBorder(context)),
-          image: path != null
-              ? DecorationImage(image: FileImage(File(path)), fit: BoxFit.cover)
-              : null,
+          image: path != null ? DecorationImage(image: FileImage(File(path)), fit: BoxFit.cover) : null,
         ),
         alignment: Alignment.center,
         child: path == null

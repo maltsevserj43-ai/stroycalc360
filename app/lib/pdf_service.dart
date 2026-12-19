@@ -10,553 +10,580 @@ import '../storage.dart';
 import '../utils.dart';
 
 class PdfService {
-  // Стандартный логотип приложения (всегда в футере)
   static Future<pw.MemoryImage> _loadFooterLogo() async {
     final ByteData logoData = await rootBundle.load('assets/logo.png');
     final Uint8List logoBytes = logoData.buffer.asUint8List();
     return pw.MemoryImage(logoBytes);
   }
 
-  // Логотип для шапки КП: свой файл или одна из 10 иконок; иначе null
   static Future<pw.Widget?> _buildHeaderLogo() async {
     final prefs = await SharedPreferences.getInstance();
-
     final path = prefs.getString('custom_logo_path');
     if (path != null && path.isNotEmpty) {
       final file = File(path);
       if (await file.exists()) {
         final bytes = await file.readAsBytes();
-        return pw.Image(
-          pw.MemoryImage(bytes),
-          width: 56,
-          height: 56,
-          fit: pw.BoxFit.contain,
-        );
+        return pw.Image(pw.MemoryImage(bytes), width: 56, height: 56, fit: pw.BoxFit.contain);
       }
     }
-
     final preset = prefs.getString('logo_preset');
     if (preset != null && preset.isNotEmpty) {
       final svg = _presetSvg(preset);
-      if (svg != null) {
-        return pw.SvgImage(svg: svg, width: 48, height: 48);
-      }
+      if (svg != null) return pw.SvgImage(svg: svg, width: 48, height: 48);
     }
     return null;
   }
 
   static String? _presetSvg(String id) {
     switch (id) {
-      case 'home':
-        return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 3L2 12h3v9h6v-6h2v6h6v-9h3z"/></svg>';
-      case 'roof':
-        return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 4L2 14h20z"/></svg>';
-      case 'foundation':
-        return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M3 18h18v3H3zM5 12h14v4H5z"/></svg>';
-      case 'construction':
-        return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M4 20l6-6 2 2-6 6zM14 6l4-2 2 2-2 4z"/></svg>';
-      case 'handyman':
-        return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M3 21l7-7 2 2-7 7zM14 4l6 6-2 2-6-6z"/></svg>';
-      case 'grid':
-        return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z"/></svg>';
-      case 'paint':
-        return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M4 5h14v4H4zM6 9h10v3H6zM11 12h2v8h-2z"/></svg>';
-      case 'layers':
-        return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 3l9 5-9 5-9-5zM3 13l9 5 9-5-2-1-7 4-7-4z"/></svg>';
-      case 'carpenter':
-        return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M4 20l4-4 8-8 4 4-8 8z"/></svg>';
-      case 'park':
-        return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 3l5 7h-3v4h-4v-4H7zM11 14h2v7h-2z"/></svg>';
-      default:
-        return null;
+      case 'home': return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 3L2 12h3v9h6v-6h2v6h6v-9h3z"/></svg>';
+      case 'roof': return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 4L2 14h20z"/></svg>';
+      case 'foundation': return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M3 18h18v3H3zM5 12h14v4H5z"/></svg>';
+      case 'construction': return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M4 20l6-6 2 2-6 6zM14 6l4-2 2 2-2 4z"/></svg>';
+      case 'handyman': return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M3 21l7-7 2 2-7 7zM14 4l6 6-2 2-6-6z"/></svg>';
+      case 'grid': return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z"/></svg>';
+      case 'paint': return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M4 5h14v4H4zM6 9h10v3H6zM11 12h2v8h-2z"/></svg>';
+      case 'layers': return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 3l9 5-9 5-9-5zM3 13l9 5 9-5-2-1-7 4-7-4z"/></svg>';
+      case 'carpenter': return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M4 20l4-4 8-8 4 4-8 8z"/></svg>';
+      case 'park': return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 3l5 7h-3v4h-4v-4H7zM11 14h2v7h-2z"/></svg>';
+      default: return null;
     }
   }
 
-  // ================= КП (С ЦЕНАМИ) =================
-  static Future<Uint8List> generatePurchaseRequestBytes(
-    Project project,
-    List<HistoryItem> history,
-    List<Room> rooms,
-    double deliveryCost,
-  ) async {
-    final pdf = pw.Document();
+  static pw.Widget _footer(pw.Context context, pw.MemoryImage footerLogo) {
+    return pw.Container(
+      height: 30,
+      alignment: pw.Alignment.bottomCenter,
+      margin: const pw.EdgeInsets.only(top: 20),
+      child: pw.Row(
+        mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
+        crossAxisAlignment: pw.CrossAxisAlignment.end,
+        children: [
+          pw.Row(children: [
+            pw.Image(footerLogo, width: 12, height: 12),
+            pw.SizedBox(width: 5),
+            pw.Text('Создано в приложении СтройКальк360',
+                style: const pw.TextStyle(fontSize: 9, color: PdfColors.grey700)),
+          ]),
+          pw.Text('Стр. ${context.pageNumber} из ${context.pagesCount}',
+              style: const pw.TextStyle(fontSize: 9, color: PdfColors.grey700)),
+        ],
+      ),
+    );
+  }
 
+  static Map<String, Map<String, Map<String, dynamic>>> _groupMaterials(
+      List<HistoryItem> history, List<Room> rooms) {
+    final stagesData = <String, Map<String, Map<String, dynamic>>>{};
+    final roomMap = {for (var r in rooms) r.id: r.name};
+    for (var item in history) {
+      final roomName = roomMap[item.roomId] ?? 'Без этапа';
+      stagesData.putIfAbsent(roomName, () => {});
+      for (var mat in item.materials) {
+        if (!stagesData[roomName]!.containsKey(mat.name)) {
+          stagesData[roomName]![mat.name] = {'qty': 0.0, 'unit': mat.unit};
+        }
+        stagesData[roomName]![mat.name]!['qty'] =
+            (stagesData[roomName]![mat.name]!['qty'] as double) + mat.qty;
+      }
+    }
+    return stagesData;
+  }
+
+  static pw.Widget _stageHeader(String text, PdfColor bg, PdfColor fg) {
+    return pw.Container(
+      padding: const pw.EdgeInsets.symmetric(vertical: 5, horizontal: 10),
+      color: bg,
+      child: pw.Text(text, style: pw.TextStyle(fontSize: 13, fontWeight: pw.FontWeight.bold, color: fg)),
+    );
+  }
+
+  static pw.Widget _table(List<String> headers, List<List<String>> data,
+      {Map<int, pw.TableColumnWidth>? widths}) {
+    return pw.TableHelper.fromTextArray(
+      headers: headers,
+      data: data,
+      columnWidths: widths ??
+          {
+            0: const pw.FlexColumnWidth(3),
+            1: const pw.FlexColumnWidth(2),
+            2: const pw.FlexColumnWidth(1.5),
+            3: const pw.FlexColumnWidth(1.5),
+          },
+      headerStyle: pw.TextStyle(fontWeight: pw.FontWeight.bold, fontSize: 11),
+      cellStyle: const pw.TextStyle(fontSize: 10),
+      cellAlignments: {
+        0: pw.Alignment.centerLeft,
+        1: pw.Alignment.centerRight,
+        2: pw.Alignment.centerRight,
+        3: pw.Alignment.centerRight,
+      },
+      border: pw.TableBorder.all(),
+      headerDecoration: const pw.BoxDecoration(color: PdfColors.grey300),
+    );
+  }
+
+  static pw.Widget _worksTable(List<Map<String, dynamic>> works, void Function(double) onTotal) {
+    final rows = <List<String>>[];
+    for (var w in works) {
+      final price = (w['price'] as num?)?.toDouble() ?? 0.0;
+      final qty = (w['qty'] as num?)?.toDouble() ?? 1.0;
+      final total = price * qty;
+      onTotal(total);
+      rows.add([w['name'].toString(), qty.toStringAsFixed(2), '${formatNum(price)} ₽', '${formatNum(total)} ₽']);
+    }
+    return _table(['Наименование работ', 'Кол-во', 'Цена', 'Сумма'], rows);
+  }
+
+  static pw.Widget _totalsBox(double materials, double works, double delivery) {
+    return pw.Container(
+      padding: const pw.EdgeInsets.all(10),
+      decoration: pw.BoxDecoration(border: pw.Border.all(), borderRadius: pw.BorderRadius.circular(5)),
+      child: pw.Column(crossAxisAlignment: pw.CrossAxisAlignment.end, children: [
+        pw.Text('Итого материалы: ${formatNum(materials)} ₽', style: pw.TextStyle(fontWeight: pw.FontWeight.bold)),
+        if (works > 0) pw.Text('Итого работы: ${formatNum(works)} ₽', style: pw.TextStyle(fontWeight: pw.FontWeight.bold)),
+        if (delivery > 0) pw.Text('Доставка: ${formatNum(delivery)} ₽', style: pw.TextStyle(fontWeight: pw.FontWeight.bold)),
+        pw.Divider(),
+        pw.Text('ВСЕГО К ОПЛАТЕ: ${formatNum(materials + works + delivery)} ₽',
+            style: pw.TextStyle(fontWeight: pw.FontWeight.bold, fontSize: 14, color: PdfColors.blue900)),
+      ]),
+    );
+  }
+
+  static pw.Widget _threeColumns(Project project, Map<String, String> company) {
+    return pw.Row(
+      mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
+      crossAxisAlignment: pw.CrossAxisAlignment.start,
+      children: [
+        pw.Expanded(child: pw.Column(crossAxisAlignment: pw.CrossAxisAlignment.start, children: [
+          pw.Text('Исполнитель:', style: pw.TextStyle(fontWeight: pw.FontWeight.normal, color: PdfColors.grey700, fontSize: 10)),
+          pw.SizedBox(height: 4),
+          pw.Text(company['name']!.isNotEmpty ? company['name']! : 'Не указан',
+              style: pw.TextStyle(fontSize: 14, fontWeight: pw.FontWeight.bold)),
+          if (company['phone']!.isNotEmpty) pw.Text('Тел: ${company['phone']}', style: const pw.TextStyle(fontSize: 10)),
+          if (company['email']!.isNotEmpty) pw.Text('Email: ${company['email']}', style: const pw.TextStyle(fontSize: 10)),
+        ])),
+        pw.SizedBox(width: 10),
+        pw.Expanded(child: pw.Column(crossAxisAlignment: pw.CrossAxisAlignment.center, children: [
+          pw.Text('Объект:', style: pw.TextStyle(fontWeight: pw.FontWeight.normal, color: PdfColors.grey700, fontSize: 10)),
+          pw.SizedBox(height: 4),
+          pw.Text(project.name, style: pw.TextStyle(fontSize: 14, fontWeight: pw.FontWeight.bold), textAlign: pw.TextAlign.center),
+          pw.Text(project.address, style: const pw.TextStyle(fontSize: 10), textAlign: pw.TextAlign.center),
+        ])),
+        pw.SizedBox(width: 10),
+        pw.Expanded(child: pw.Column(crossAxisAlignment: pw.CrossAxisAlignment.end, children: [
+          pw.Text('Заказчик:', style: pw.TextStyle(fontWeight: pw.FontWeight.normal, color: PdfColors.grey700, fontSize: 10)),
+          pw.SizedBox(height: 4),
+          pw.Text(project.clientName, style: pw.TextStyle(fontSize: 14, fontWeight: pw.FontWeight.bold), textAlign: pw.TextAlign.right),
+          pw.Text('Тел: ${project.phone}', style: const pw.TextStyle(fontSize: 10), textAlign: pw.TextAlign.right),
+        ])),
+      ],
+    );
+  }
+
+  // ================= КП =================
+  static Future<Uint8List> generatePurchaseRequestBytes(
+      Project project, List<HistoryItem> history, List<Room> rooms, double deliveryCost) async {
+    final pdf = pw.Document();
     final font = pw.Font.ttf(await rootBundle.load('assets/fonts/Inter-Regular.ttf'));
     final fontBold = pw.Font.ttf(await rootBundle.load('assets/fonts/Inter-Bold.ttf'));
     final footerLogo = await _loadFooterLogo();
     final headerLogo = await _buildHeaderLogo();
-
     final company = await Storage.getCompanyProfile();
     final prices = await Storage.getMaterialPrices();
     final markup = await Storage.getMarkup();
     final projectWorks = await Storage.getProjectWorks(project.id);
-
-    final Map<String, Map<String, Map<String, dynamic>>> stagesData = {};
-    final Map<String, String> roomMap = {for (var r in rooms) r.id: r.name};
-
-    for (var item in history) {
-      final roomName = roomMap[item.roomId] ?? 'Без этапа';
-      stagesData.putIfAbsent(roomName, () => {});
-      for (var mat in item.materials) {
-        if (!stagesData[roomName]!.containsKey(mat.name)) {
-          stagesData[roomName]![mat.name] = {'qty': 0.0, 'unit': mat.unit};
-        }
-        stagesData[roomName]![mat.name]!['qty'] =
-            (stagesData[roomName]![mat.name]!['qty'] as double) + mat.qty;
-      }
-    }
-
+    final stagesData = _groupMaterials(history, rooms);
     double grandTotalMaterials = 0.0;
     double grandTotalWorks = 0.0;
 
-    pdf.addPage(
-      pw.MultiPage(
-        pageTheme: pw.PageTheme(
-          pageFormat: PdfPageFormat.a4,
-          theme: pw.ThemeData.withFont(base: font, bold: fontBold),
-        ),
-        footer: (pw.Context context) {
-          return pw.Container(
-            height: 30,
-            alignment: pw.Alignment.bottomCenter,
-            margin: const pw.EdgeInsets.only(top: 20),
-            child: pw.Row(
-              mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
-              crossAxisAlignment: pw.CrossAxisAlignment.end,
-              children: [
-                pw.Row(children: [
-                  pw.Image(footerLogo, width: 12, height: 12),
-                  pw.SizedBox(width: 5),
-                  pw.Text(
-                    'Создано в приложении СтройКальк360',
-                    style: const pw.TextStyle(fontSize: 9, color: PdfColors.grey700),
-                  ),
-                ]),
-                pw.Text(
-                  'Стр. ${context.pageNumber} из ${context.pagesCount}',
-                  style: const pw.TextStyle(fontSize: 9, color: PdfColors.grey700),
-                ),
-              ],
-            ),
-          );
-        },
-        build: (pw.Context context) => [
-          // Шапка: логотип (если выбран) + заголовок
-          pw.Center(
-            child: pw.Row(
-              mainAxisSize: pw.MainAxisSize.min,
-              crossAxisAlignment: pw.CrossAxisAlignment.center,
-              children: [
-                if (headerLogo != null) ...[
-                  headerLogo,
-                  pw.SizedBox(width: 12),
-                ],
-                pw.Text(
-                  'Коммерческое предложение',
-                  style: pw.TextStyle(fontSize: 24, fontWeight: pw.FontWeight.bold),
-                ),
-              ],
-            ),
-          ),
-          pw.SizedBox(height: 20),
-
-          pw.Row(
-            mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
-            crossAxisAlignment: pw.CrossAxisAlignment.start,
-            children: [
-              pw.Expanded(
-                child: pw.Column(
-                  crossAxisAlignment: pw.CrossAxisAlignment.start,
-                  children: [
-                    pw.Text('Исполнитель:',
-                        style: pw.TextStyle(
-                            fontWeight: pw.FontWeight.normal,
-                            color: PdfColors.grey700,
-                            fontSize: 10)),
-                    pw.SizedBox(height: 4),
-                    pw.Text(
-                      company['name']!.isNotEmpty ? company['name']! : 'Не указан',
-                      style: pw.TextStyle(fontSize: 14, fontWeight: pw.FontWeight.bold),
-                    ),
-                    if (company['phone']!.isNotEmpty)
-                      pw.Text('Тел: ${company['phone']}', style: const pw.TextStyle(fontSize: 10)),
-                    if (company['email']!.isNotEmpty)
-                      pw.Text('Email: ${company['email']}', style: const pw.TextStyle(fontSize: 10)),
-                  ],
-                ),
-              ),
-              pw.SizedBox(width: 10),
-              pw.Expanded(
-                child: pw.Column(
-                  crossAxisAlignment: pw.CrossAxisAlignment.center,
-                  children: [
-                    pw.Text('Объект:',
-                        style: pw.TextStyle(
-                            fontWeight: pw.FontWeight.normal,
-                            color: PdfColors.grey700,
-                            fontSize: 10)),
-                    pw.SizedBox(height: 4),
-                    pw.Text(
-                      project.name,
-                      style: pw.TextStyle(fontSize: 14, fontWeight: pw.FontWeight.bold),
-                      textAlign: pw.TextAlign.center,
-                    ),
-                    pw.Text(project.address,
-                        style: const pw.TextStyle(fontSize: 10), textAlign: pw.TextAlign.center),
-                  ],
-                ),
-              ),
-              pw.SizedBox(width: 10),
-              pw.Expanded(
-                child: pw.Column(
-                  crossAxisAlignment: pw.CrossAxisAlignment.end,
-                  children: [
-                    pw.Text('Заказчик:',
-                        style: pw.TextStyle(
-                            fontWeight: pw.FontWeight.normal,
-                            color: PdfColors.grey700,
-                            fontSize: 10)),
-                    pw.SizedBox(height: 4),
-                    pw.Text(
-                      project.clientName,
-                      style: pw.TextStyle(fontSize: 14, fontWeight: pw.FontWeight.bold),
-                      textAlign: pw.TextAlign.right,
-                    ),
-                    pw.Text('Тел: ${project.phone}',
-                        style: const pw.TextStyle(fontSize: 10), textAlign: pw.TextAlign.right),
-                  ],
-                ),
-              ),
-            ],
-          ),
-
-          pw.Divider(thickness: 1, height: 30),
-
-          ...stagesData.entries.expand((stage) {
-            double stageTotal = 0;
-            final List<List<String>> tableData = [];
-
-            stage.value.forEach((name, data) {
-              final qty = data['qty'] as double;
-              final basePrice = prices[name] ?? 0.0;
-              final finalPrice = basePrice * (1 + markup / 100);
-              final total = qty * finalPrice;
-              stageTotal += total;
-              grandTotalMaterials += total;
-
-              tableData.add([
-                name,
-                '${qty.toStringAsFixed(2)} ${data['unit']}',
-                '${formatNum(finalPrice)} ₽',
-                '${formatNum(total)} ₽',
-              ]);
-            });
-
-            return [
-              pw.SizedBox(height: 15),
-              pw.Container(
-                padding: const pw.EdgeInsets.symmetric(vertical: 5, horizontal: 10),
-                color: PdfColors.blue100,
-                child: pw.Text(
-                  'Этап: ${stage.key}',
-                  style: pw.TextStyle(
-                      fontSize: 14, fontWeight: pw.FontWeight.bold, color: PdfColors.blue900),
-                ),
-              ),
-              pw.SizedBox(height: 5),
-              pw.TableHelper.fromTextArray(
-                headers: ['Материал', 'Кол-во', 'Цена', 'Сумма'],
-                data: tableData,
-                columnWidths: {
-                  0: const pw.FlexColumnWidth(3),
-                  1: const pw.FlexColumnWidth(2),
-                  2: const pw.FlexColumnWidth(1.5),
-                  3: const pw.FlexColumnWidth(1.5),
-                },
-                headerStyle: pw.TextStyle(fontWeight: pw.FontWeight.bold, fontSize: 12),
-                cellStyle: const pw.TextStyle(fontSize: 11),
-                cellAlignments: {
-                  0: pw.Alignment.centerLeft,
-                  1: pw.Alignment.centerRight,
-                  2: pw.Alignment.centerRight,
-                  3: pw.Alignment.centerRight,
-                },
-                border: pw.TableBorder.all(),
-                headerDecoration: const pw.BoxDecoration(color: PdfColors.grey300),
-              ),
-              pw.SizedBox(height: 5),
-              pw.Align(
-                alignment: pw.Alignment.centerRight,
-                child: pw.Text(
-                  'Итого по этапу: ${formatNum(stageTotal)} ₽',
-                  style: pw.TextStyle(fontWeight: pw.FontWeight.bold, fontSize: 12),
-                ),
-              ),
-            ];
-          }),
-
-          if (projectWorks.isNotEmpty) ...[
-            pw.SizedBox(height: 25),
-            pw.Container(
-              padding: const pw.EdgeInsets.symmetric(vertical: 5, horizontal: 10),
-              color: PdfColors.orange100,
-              child: pw.Text(
-                'Стоимость работ',
-                style: pw.TextStyle(
-                    fontSize: 14, fontWeight: pw.FontWeight.bold, color: PdfColors.orange900),
-              ),
-            ),
-            pw.SizedBox(height: 5),
-            pw.TableHelper.fromTextArray(
-              headers: ['Наименование работ', 'Кол-во', 'Цена', 'Сумма'],
-              data: projectWorks.map((w) {
-                final price = (w['price'] as num?)?.toDouble() ?? 0.0;
-                final qty = (w['qty'] as num?)?.toDouble() ?? 1.0;
-                final total = price * qty;
-                grandTotalWorks += total;
-
-                return [
-                  w['name'].toString(),
-                  qty.toStringAsFixed(2),
-                  '${formatNum(price)} ₽',
-                  '${formatNum(total)} ₽',
-                ];
-              }).toList(),
-              columnWidths: {
-                0: const pw.FlexColumnWidth(3),
-                1: const pw.FlexColumnWidth(2),
-                2: const pw.FlexColumnWidth(1.5),
-                3: const pw.FlexColumnWidth(1.5),
-              },
-              headerStyle: pw.TextStyle(fontWeight: pw.FontWeight.bold, fontSize: 12),
-              cellStyle: const pw.TextStyle(fontSize: 11),
-              cellAlignments: {
-                0: pw.Alignment.centerLeft,
-                1: pw.Alignment.centerRight,
-                2: pw.Alignment.centerRight,
-                3: pw.Alignment.centerRight,
-              },
-              border: pw.TableBorder.all(),
-              headerDecoration: const pw.BoxDecoration(color: PdfColors.grey300),
-            ),
+    pdf.addPage(pw.MultiPage(
+      pageTheme: pw.PageTheme(pageFormat: PdfPageFormat.a4, theme: pw.ThemeData.withFont(base: font, bold: fontBold)),
+      footer: (ctx) => _footer(ctx, footerLogo),
+      build: (ctx) => [
+        pw.Center(child: pw.Row(
+          mainAxisSize: pw.MainAxisSize.min,
+          crossAxisAlignment: pw.CrossAxisAlignment.center,
+          children: [
+            if (headerLogo != null) ...[headerLogo, pw.SizedBox(width: 12)],
+            pw.Text('Коммерческое предложение', style: pw.TextStyle(fontSize: 24, fontWeight: pw.FontWeight.bold)),
           ],
-
-          pw.SizedBox(height: 25),
-          pw.Container(
-            padding: const pw.EdgeInsets.all(10),
-            decoration: pw.BoxDecoration(
-                border: pw.Border.all(), borderRadius: pw.BorderRadius.circular(5)),
-            child: pw.Column(
-              crossAxisAlignment: pw.CrossAxisAlignment.end,
-              children: [
-                pw.Text('Итого материалы: ${formatNum(grandTotalMaterials)} ₽',
-                    style: pw.TextStyle(fontWeight: pw.FontWeight.bold)),
-                if (grandTotalWorks > 0)
-                  pw.Text('Итого работы: ${formatNum(grandTotalWorks)} ₽',
-                      style: pw.TextStyle(fontWeight: pw.FontWeight.bold)),
-                if (deliveryCost > 0)
-                  pw.Text('Доставка: ${formatNum(deliveryCost)} ₽',
-                      style: pw.TextStyle(fontWeight: pw.FontWeight.bold)),
-                pw.Divider(),
-                pw.Text(
-                  'ВСЕГО К ОПЛАТЕ: ${formatNum(grandTotalMaterials + grandTotalWorks + deliveryCost)} ₽',
-                  style: pw.TextStyle(
-                      fontWeight: pw.FontWeight.bold, fontSize: 16, color: PdfColors.blue900),
-                ),
-              ],
+        )),
+        pw.SizedBox(height: 20),
+        _threeColumns(project, company),
+        pw.Divider(thickness: 1, height: 30),
+        ...stagesData.entries.expand((stage) {
+          double stageTotal = 0;
+          final rows = <List<String>>[];
+          stage.value.forEach((name, data) {
+            final qty = data['qty'] as double;
+            final basePrice = prices[name] ?? 0.0;
+            final finalPrice = basePrice * (1 + markup / 100);
+            final total = qty * finalPrice;
+            stageTotal += total;
+            grandTotalMaterials += total;
+            rows.add([name, '${qty.toStringAsFixed(2)} ${data['unit']}', '${formatNum(finalPrice)} ₽', '${formatNum(total)} ₽']);
+          });
+          return [
+            pw.SizedBox(height: 15),
+            _stageHeader('Этап: ${stage.key}', PdfColors.blue100, PdfColors.blue900),
+            _table(['Материал', 'Кол-во', 'Цена', 'Сумма'], rows),
+            pw.Align(
+              alignment: pw.Alignment.centerRight,
+              child: pw.Text('Итого по этапу: ${formatNum(stageTotal)} ₽',
+                  style: pw.TextStyle(fontWeight: pw.FontWeight.bold, fontSize: 12)),
             ),
-          ),
-
-          pw.SizedBox(height: 40),
-          pw.Text('Подпись заказчика: _________________', style: const pw.TextStyle(fontSize: 12)),
+          ];
+        }),
+        if (projectWorks.isNotEmpty) ...[
+          pw.SizedBox(height: 25),
+          _stageHeader('Стоимость работ', PdfColors.orange100, PdfColors.orange900),
+          _worksTable(projectWorks, (t) => grandTotalWorks += t),
         ],
-      ),
-    );
-
+        pw.SizedBox(height: 25),
+        _totalsBox(grandTotalMaterials, grandTotalWorks, deliveryCost),
+        pw.SizedBox(height: 40),
+        pw.Text('Подпись заказчика: _________________', style: const pw.TextStyle(fontSize: 12)),
+      ],
+    ));
     return pdf.save();
   }
 
-  // ================= ЗАЯВКА НА МАТЕРИАЛЫ (БЕЗ ЦЕН) =================
+  // ================= ЗАЯВКА =================
   static Future<Uint8List> generateMaterialRequestBytes(
-    Project project,
-    List<HistoryItem> history,
-    List<Room> rooms,
-  ) async {
+      Project project, List<HistoryItem> history, List<Room> rooms) async {
     final pdf = pw.Document();
-
     final font = pw.Font.ttf(await rootBundle.load('assets/fonts/Inter-Regular.ttf'));
     final fontBold = pw.Font.ttf(await rootBundle.load('assets/fonts/Inter-Bold.ttf'));
     final footerLogo = await _loadFooterLogo();
-
     final company = await Storage.getCompanyProfile();
+    final stagesData = _groupMaterials(history, rooms);
 
-    final Map<String, Map<String, Map<String, dynamic>>> stagesData = {};
-    final Map<String, String> roomMap = {for (var r in rooms) r.id: r.name};
-
-    for (var item in history) {
-      final roomName = roomMap[item.roomId] ?? 'Без этапа';
-      stagesData.putIfAbsent(roomName, () => {});
-      for (var mat in item.materials) {
-        if (!stagesData[roomName]!.containsKey(mat.name)) {
-          stagesData[roomName]![mat.name] = {'qty': 0.0, 'unit': mat.unit};
-        }
-        stagesData[roomName]![mat.name]!['qty'] =
-            (stagesData[roomName]![mat.name]!['qty'] as double) + mat.qty;
-      }
-    }
-
-    pdf.addPage(
-      pw.MultiPage(
-        pageTheme: pw.PageTheme(
-          pageFormat: PdfPageFormat.a4,
-          theme: pw.ThemeData.withFont(base: font, bold: fontBold),
+    pdf.addPage(pw.MultiPage(
+      pageTheme: pw.PageTheme(pageFormat: PdfPageFormat.a4, theme: pw.ThemeData.withFont(base: font, bold: fontBold)),
+      footer: (ctx) => _footer(ctx, footerLogo),
+      build: (ctx) => [
+        pw.Center(child: pw.Text('Заявка на закупку материалов', style: pw.TextStyle(fontSize: 24, fontWeight: pw.FontWeight.bold))),
+        pw.SizedBox(height: 20),
+        pw.Row(
+          mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
+          crossAxisAlignment: pw.CrossAxisAlignment.start,
+          children: [
+            pw.Expanded(child: pw.Column(crossAxisAlignment: pw.CrossAxisAlignment.start, children: [
+              pw.Text('От кого:', style: pw.TextStyle(fontWeight: pw.FontWeight.normal, color: PdfColors.grey700, fontSize: 10)),
+              pw.SizedBox(height: 4),
+              pw.Text(company['name']!.isNotEmpty ? company['name']! : 'Не указан',
+                  style: pw.TextStyle(fontSize: 12, fontWeight: pw.FontWeight.bold)),
+              if (company['phone']!.isNotEmpty) pw.Text('Тел: ${company['phone']}', style: const pw.TextStyle(fontSize: 10)),
+            ])),
+            pw.Expanded(child: pw.Column(crossAxisAlignment: pw.CrossAxisAlignment.end, children: [
+              pw.Text('Для объекта:', style: pw.TextStyle(fontWeight: pw.FontWeight.normal, color: PdfColors.grey700, fontSize: 10)),
+              pw.SizedBox(height: 4),
+              pw.Text(project.name, style: pw.TextStyle(fontSize: 12, fontWeight: pw.FontWeight.bold), textAlign: pw.TextAlign.right),
+              pw.Text(project.address, style: const pw.TextStyle(fontSize: 10), textAlign: pw.TextAlign.right),
+            ])),
+          ],
         ),
-        footer: (pw.Context context) {
-          return pw.Container(
-            height: 30,
-            alignment: pw.Alignment.bottomCenter,
-            margin: const pw.EdgeInsets.only(top: 20),
-            child: pw.Row(
-              mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
-              crossAxisAlignment: pw.CrossAxisAlignment.end,
-              children: [
-                pw.Row(children: [
-                  pw.Image(footerLogo, width: 12, height: 12),
-                  pw.SizedBox(width: 5),
-                  pw.Text(
-                    'Создано в приложении СтройКальк360',
-                    style: const pw.TextStyle(fontSize: 9, color: PdfColors.grey700),
-                  ),
-                ]),
-                pw.Text(
-                  'Стр. ${context.pageNumber} из ${context.pagesCount}',
-                  style: const pw.TextStyle(fontSize: 9, color: PdfColors.grey700),
-                ),
-              ],
-            ),
-          );
-        },
-        build: (pw.Context context) => [
-          pw.Center(
-            child: pw.Text(
-              'Заявка на закупку материалов',
-              style: pw.TextStyle(fontSize: 24, fontWeight: pw.FontWeight.bold),
-            ),
-          ),
-          pw.SizedBox(height: 20),
-
-          pw.Row(
-            mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
-            crossAxisAlignment: pw.CrossAxisAlignment.start,
-            children: [
-              pw.Expanded(
-                child: pw.Column(
-                  crossAxisAlignment: pw.CrossAxisAlignment.start,
-                  children: [
-                    pw.Text('От кого:',
-                        style: pw.TextStyle(
-                            fontWeight: pw.FontWeight.normal,
-                            color: PdfColors.grey700,
-                            fontSize: 10)),
-                    pw.SizedBox(height: 4),
-                    pw.Text(
-                      company['name']!.isNotEmpty ? company['name']! : 'Не указан',
-                      style: pw.TextStyle(fontSize: 12, fontWeight: pw.FontWeight.bold),
-                    ),
-                    if (company['phone']!.isNotEmpty)
-                      pw.Text('Тел: ${company['phone']}', style: const pw.TextStyle(fontSize: 10)),
-                  ],
-                ),
-              ),
-              pw.Expanded(
-                child: pw.Column(
-                  crossAxisAlignment: pw.CrossAxisAlignment.end,
-                  children: [
-                    pw.Text('Для объекта:',
-                        style: pw.TextStyle(
-                            fontWeight: pw.FontWeight.normal,
-                            color: PdfColors.grey700,
-                            fontSize: 10)),
-                    pw.SizedBox(height: 4),
-                    pw.Text(
-                      project.name,
-                      style: pw.TextStyle(fontSize: 12, fontWeight: pw.FontWeight.bold),
-                      textAlign: pw.TextAlign.right,
-                    ),
-                    pw.Text(project.address,
-                        style: const pw.TextStyle(fontSize: 10), textAlign: pw.TextAlign.right),
-                  ],
-                ),
-              ),
-            ],
-          ),
-
-          pw.Divider(thickness: 1, height: 30),
-
-          ...stagesData.entries.expand((stage) {
-            final List<List<String>> tableData = [];
-            stage.value.forEach((name, data) {
-              final qty = data['qty'] as double;
-              tableData.add([
-                name,
-                qty.toStringAsFixed(2),
-                data['unit'],
-              ]);
-            });
-
-            return [
-              pw.SizedBox(height: 15),
-              pw.Container(
-                padding: const pw.EdgeInsets.symmetric(vertical: 5, horizontal: 10),
-                color: PdfColors.grey300,
-                child: pw.Text(
-                  'Этап: ${stage.key}',
-                  style: pw.TextStyle(
-                      fontSize: 14, fontWeight: pw.FontWeight.bold, color: PdfColors.black),
-                ),
-              ),
-              pw.SizedBox(height: 5),
-              pw.TableHelper.fromTextArray(
-                headers: ['Материал', 'Количество', 'Ед. изм.'],
-                data: tableData,
-                headerStyle: pw.TextStyle(fontWeight: pw.FontWeight.bold, fontSize: 12),
-                cellStyle: const pw.TextStyle(fontSize: 11),
-                border: pw.TableBorder.all(),
-                headerDecoration: const pw.BoxDecoration(color: PdfColors.grey300),
-              ),
-            ];
-          }),
-
-          pw.SizedBox(height: 40),
-          pw.Text('Подпись: _________________', style: const pw.TextStyle(fontSize: 12)),
-        ],
-      ),
-    );
-
+        pw.Divider(thickness: 1, height: 30),
+        ...stagesData.entries.expand((stage) {
+          final rows = <List<String>>[];
+          stage.value.forEach((name, data) {
+            rows.add([name, (data['qty'] as double).toStringAsFixed(2), data['unit']]);
+          });
+          return [
+            pw.SizedBox(height: 15),
+            _stageHeader('Этап: ${stage.key}', PdfColors.grey300, PdfColors.black),
+            _table(['Материал', 'Количество', 'Ед. изм.'], rows),
+          ];
+        }),
+        pw.SizedBox(height: 40),
+        pw.Text('Подпись: _________________', style: const pw.TextStyle(fontSize: 12)),
+      ],
+    ));
     return pdf.save();
   }
 
-  // Совместимость: старые методы (сразу шарят PDF)
-  static Future<void> generatePurchaseRequest(
-    Project project,
-    List<HistoryItem> history,
-    List<Room> rooms,
-    double deliveryCost,
-  ) async {
-    final bytes = await generatePurchaseRequestBytes(project, history, rooms, deliveryCost);
-    final safeName = project.clientName.replaceAll(RegExp(r'[^\w\s]+'), '').trim();
-    final fileName = safeName.isNotEmpty ? 'КП_$safeName.pdf' : 'КП_${project.name}.pdf';
-    await Printing.sharePdf(bytes: bytes, filename: fileName);
+  // ================= ДОГОВОР ПОДРЯДА =================
+  static Future<Uint8List> generateContractBytes(
+      Project project, String contractNumber, String contractDate, double contractSum) async {
+    final pdf = pw.Document();
+    final font = pw.Font.ttf(await rootBundle.load('assets/fonts/Inter-Regular.ttf'));
+    final fontBold = pw.Font.ttf(await rootBundle.load('assets/fonts/Inter-Bold.ttf'));
+    final footerLogo = await _loadFooterLogo();
+    final company = await Storage.getCompanyProfile();
+
+    pdf.addPage(pw.MultiPage(
+      pageTheme: pw.PageTheme(pageFormat: PdfPageFormat.a4, theme: pw.ThemeData.withFont(base: font, bold: fontBold)),
+      footer: (ctx) => _footer(ctx, footerLogo),
+      build: (ctx) => [
+        pw.Center(child: pw.Text('ДОГОВОР ПОДРЯДА № $contractNumber',
+            style: pw.TextStyle(fontSize: 16, fontWeight: pw.FontWeight.bold))),
+        pw.SizedBox(height: 4),
+        pw.Row(mainAxisAlignment: pw.MainAxisAlignment.spaceBetween, children: [
+          pw.Text('г. ____________', style: const pw.TextStyle(fontSize: 10)),
+          pw.Text(contractDate, style: const pw.TextStyle(fontSize: 10)),
+        ]),
+        pw.SizedBox(height: 12),
+        pw.Text(
+          '${company['name']!.isNotEmpty ? company['name']! : '____________'} (далее — Исполнитель), с одной стороны, и ${project.clientName.isNotEmpty ? project.clientName : '____________'} (далее — Заказчик), с другой стороны, заключили настоящий Договор о нижеследующем:',
+          style: const pw.TextStyle(fontSize: 10),
+        ),
+        pw.SizedBox(height: 8),
+        _clause('1. ПРЕДМЕТ ДОГОВОРА', [
+          '1.1. Исполнитель обязуется выполнить работы на объекте «${project.name}» (адрес: ${project.address}), а Заказчик — принять и оплатить выполненные работы.',
+          '1.2. Перечень, объёмы и стоимость работ определяются Приложением №1 (Смета), являющимся неотъемлемой частью настоящего Договора.',
+        ]),
+        _clause('2. СТОИМОСТЬ И ПОРЯДОК РАСЧЁТОВ', [
+          '2.1. Общая стоимость работ по Договору составляет ${formatNum(contractSum)} ₽.',
+          '2.2. Порядок расчётов согласовывается сторонами (предоплата / поэтапно / по факту выполнения работ).',
+          '2.3. Оплата производится на основании актов выполненных работ (КС-2).',
+        ]),
+        _clause('3. СРОКИ ВЫПОЛНЕНИЯ РАБОТ', [
+          '3.1. Сроки выполнения работ согласовываются сторонами и могут быть указаны в Приложении №1 или отдельном графике.',
+        ]),
+        _clause('4. ПРАВА И ОБЯЗАННОСТИ СТОРОН', [
+          '4.1. Исполнитель обязан выполнить работы качественно и в согласованные сроки.',
+          '4.2. Заказчик обязан обеспечить доступ на объект, принять и оплатить выполненные работы.',
+        ]),
+        _clause('5. ОТВЕТСТВЕННОСТЬ СТОРОН', [
+          '5.1. Стороны несут ответственность в соответствии с законодательством РФ.',
+        ]),
+        _clause('6. ПРОЧИЕ УСЛОВИЯ', [
+          '6.1. Договор вступает в силу с момента подписания и действует до полного исполнения обязательств.',
+          '6.2. Договор составлен в двух экземплярах, по одному для каждой стороны.',
+        ]),
+        pw.SizedBox(height: 12),
+        pw.Text('7. РЕКВИЗИТЫ И ПОДПИСИ СТОРОН', style: pw.TextStyle(fontSize: 11, fontWeight: pw.FontWeight.bold)),
+        pw.SizedBox(height: 6),
+        _requisites(company, project),
+      ],
+    ));
+    return pdf.save();
   }
 
-  static Future<void> generateMaterialRequest(
-    Project project,
-    List<HistoryItem> history,
-    List<Room> rooms,
-  ) async {
-    final bytes = await generateMaterialRequestBytes(project, history, rooms);
-    final safeName = project.name.replaceAll(RegExp(r'[^\w\s]+'), '').trim();
-    final fileName = safeName.isNotEmpty ? 'Заявка_$safeName.pdf' : 'Заявка_на_материалы.pdf';
-    await Printing.sharePdf(bytes: bytes, filename: fileName);
+  // ================= ПРИЛОЖЕНИЕ №1 =================
+  static Future<Uint8List> generateContractAppendixBytes(
+      Project project, String contractNumber, String contractDate,
+      List<HistoryItem> history, List<Room> rooms, double deliveryCost) async {
+    final pdf = pw.Document();
+    final font = pw.Font.ttf(await rootBundle.load('assets/fonts/Inter-Regular.ttf'));
+    final fontBold = pw.Font.ttf(await rootBundle.load('assets/fonts/Inter-Bold.ttf'));
+    final footerLogo = await _loadFooterLogo();
+    final company = await Storage.getCompanyProfile();
+    final prices = await Storage.getMaterialPrices();
+    final markup = await Storage.getMarkup();
+    final projectWorks = await Storage.getProjectWorks(project.id);
+    final stagesData = _groupMaterials(history, rooms);
+    double grandTotalMaterials = 0.0;
+    double grandTotalWorks = 0.0;
+
+    pdf.addPage(pw.MultiPage(
+      pageTheme: pw.PageTheme(pageFormat: PdfPageFormat.a4, theme: pw.ThemeData.withFont(base: font, bold: fontBold)),
+      footer: (ctx) => _footer(ctx, footerLogo),
+      build: (ctx) => [
+        pw.Center(child: pw.Text('Приложение №1 к Договору № $contractNumber от $contractDate',
+            style: pw.TextStyle(fontSize: 12, fontWeight: pw.FontWeight.bold))),
+        pw.SizedBox(height: 8),
+        pw.Center(child: pw.Text('СМЕТА', style: pw.TextStyle(fontSize: 16, fontWeight: pw.FontWeight.bold))),
+        pw.SizedBox(height: 4),
+        pw.Center(child: pw.Text('на объект «${project.name}» (${project.address})', style: const pw.TextStyle(fontSize: 10))),
+        pw.SizedBox(height: 12),
+        pw.Text(
+          'Исполнитель: ${company['name']!.isNotEmpty ? company['name']! : '____________'}    Заказчик: ${project.clientName.isNotEmpty ? project.clientName : '____________'}',
+          style: const pw.TextStyle(fontSize: 10),
+        ),
+        pw.Divider(height: 20),
+        ...stagesData.entries.expand((stage) {
+          double stageTotal = 0;
+          final rows = <List<String>>[];
+          stage.value.forEach((name, data) {
+            final qty = data['qty'] as double;
+            final basePrice = prices[name] ?? 0.0;
+            final finalPrice = basePrice * (1 + markup / 100);
+            final total = qty * finalPrice;
+            stageTotal += total;
+            grandTotalMaterials += total;
+            rows.add([name, '${qty.toStringAsFixed(2)} ${data['unit']}', '${formatNum(finalPrice)} ₽', '${formatNum(total)} ₽']);
+          });
+          return [
+            pw.SizedBox(height: 10),
+            _stageHeader('Этап: ${stage.key}', PdfColors.blue100, PdfColors.blue900),
+            _table(['Материал', 'Кол-во', 'Цена', 'Сумма'], rows),
+            pw.Align(
+              alignment: pw.Alignment.centerRight,
+              child: pw.Text('Итого по этапу: ${formatNum(stageTotal)} ₽',
+                  style: pw.TextStyle(fontWeight: pw.FontWeight.bold, fontSize: 11)),
+            ),
+          ];
+        }),
+        if (projectWorks.isNotEmpty) ...[
+          pw.SizedBox(height: 15),
+          _stageHeader('Стоимость работ', PdfColors.orange100, PdfColors.orange900),
+          _worksTable(projectWorks, (t) => grandTotalWorks += t),
+        ],
+        pw.SizedBox(height: 15),
+        _totalsBox(grandTotalMaterials, grandTotalWorks, deliveryCost),
+        pw.SizedBox(height: 25),
+        pw.Row(mainAxisAlignment: pw.MainAxisAlignment.spaceBetween, children: [
+          pw.Text('Исполнитель: _________________', style: const pw.TextStyle(fontSize: 10)),
+          pw.Text('Заказчик: _________________', style: const pw.TextStyle(fontSize: 10)),
+        ]),
+      ],
+    ));
+    return pdf.save();
+  }
+
+  // ================= АКТ КС-2 =================
+  static Future<Uint8List> generateActBytes(
+      Project project, String actNumber, String actDate,
+      List<Map<String, dynamic>> works, double totalAmount) async {
+    final pdf = pw.Document();
+    final font = pw.Font.ttf(await rootBundle.load('assets/fonts/Inter-Regular.ttf'));
+    final fontBold = pw.Font.ttf(await rootBundle.load('assets/fonts/Inter-Bold.ttf'));
+    final footerLogo = await _loadFooterLogo();
+    final company = await Storage.getCompanyProfile();
+
+    final rows = <List<String>>[];
+    int i = 1;
+    for (var w in works) {
+      final price = (w['price'] as num?)?.toDouble() ?? 0.0;
+      final qty = (w['qty'] as num?)?.toDouble() ?? 0.0;
+      final sum = price * qty;
+      rows.add([
+        '${i++}',
+        w['name'].toString(),
+        w['unit']?.toString() ?? '',
+        qty.toStringAsFixed(2),
+        '${formatNum(price)} ₽',
+        '${formatNum(sum)} ₽',
+      ]);
+    }
+
+    pdf.addPage(pw.MultiPage(
+      pageTheme: pw.PageTheme(pageFormat: PdfPageFormat.a4, theme: pw.ThemeData.withFont(base: font, bold: fontBold)),
+      footer: (ctx) => _footer(ctx, footerLogo),
+      build: (ctx) => [
+        pw.Center(child: pw.Text('АКТ О ПРИЁМКЕ ВЫПОЛНЕННЫХ РАБОТ № $actNumber',
+            style: pw.TextStyle(fontSize: 14, fontWeight: pw.FontWeight.bold))),
+        pw.Center(child: pw.Text('(форма КС-2)   от $actDate', style: const pw.TextStyle(fontSize: 10))),
+        pw.SizedBox(height: 12),
+        pw.Text('Заказчик: ${project.clientName.isNotEmpty ? project.clientName : '____________'}', style: const pw.TextStyle(fontSize: 10)),
+        pw.Text('Исполнитель: ${company['name']!.isNotEmpty ? company['name']! : '____________'}', style: const pw.TextStyle(fontSize: 10)),
+        pw.Text('Объект: ${project.name}, ${project.address}', style: const pw.TextStyle(fontSize: 10)),
+        if (project.contractNumber.isNotEmpty)
+          pw.Text('Договор: № ${project.contractNumber}${project.contractDate.isNotEmpty ? ' от ${project.contractDate}' : ''}',
+              style: const pw.TextStyle(fontSize: 10)),
+        pw.SizedBox(height: 12),
+        pw.TableHelper.fromTextArray(
+          headers: ['№', 'Наименование работ', 'Ед.', 'Кол-во', 'Цена', 'Сумма'],
+          data: rows,
+          columnWidths: {
+            0: const pw.FlexColumnWidth(0.6),
+            1: const pw.FlexColumnWidth(3),
+            2: const pw.FlexColumnWidth(0.8),
+            3: const pw.FlexColumnWidth(1.2),
+            4: const pw.FlexColumnWidth(1.5),
+            5: const pw.FlexColumnWidth(1.5),
+          },
+          headerStyle: pw.TextStyle(fontWeight: pw.FontWeight.bold, fontSize: 10),
+          cellStyle: const pw.TextStyle(fontSize: 9),
+          cellAlignments: {
+            0: pw.Alignment.center,
+            1: pw.Alignment.centerLeft,
+            2: pw.Alignment.center,
+            3: pw.Alignment.centerRight,
+            4: pw.Alignment.centerRight,
+            5: pw.Alignment.centerRight,
+          },
+          border: pw.TableBorder.all(),
+          headerDecoration: const pw.BoxDecoration(color: PdfColors.grey300),
+        ),
+        pw.SizedBox(height: 10),
+        pw.Align(
+          alignment: pw.Alignment.centerRight,
+          child: pw.Text('ИТОГО: ${formatNum(totalAmount)} ₽',
+              style: pw.TextStyle(fontWeight: pw.FontWeight.bold, fontSize: 12)),
+        ),
+        pw.SizedBox(height: 20),
+        pw.Text('Работы выполнены в полном объёме, замечаний по качеству и объёмам нет.',
+            style: const pw.TextStyle(fontSize: 10)),
+        pw.SizedBox(height: 25),
+        pw.Row(mainAxisAlignment: pw.MainAxisAlignment.spaceBetween, children: [
+          pw.Column(crossAxisAlignment: pw.CrossAxisAlignment.start, children: [
+            pw.Text('Исполнитель:', style: const pw.TextStyle(fontSize: 10)),
+            pw.SizedBox(height: 20),
+            pw.Text('_________________ / _______________', style: const pw.TextStyle(fontSize: 10)),
+          ]),
+          pw.Column(crossAxisAlignment: pw.CrossAxisAlignment.start, children: [
+            pw.Text('Заказчик:', style: const pw.TextStyle(fontSize: 10)),
+            pw.SizedBox(height: 20),
+            pw.Text('_________________ / _______________', style: const pw.TextStyle(fontSize: 10)),
+          ]),
+        ]),
+      ],
+    ));
+    return pdf.save();
+  }
+
+  // ================= ВСПОМОГАТЕЛЬНЫЕ ДЛЯ ДОГОВОРА =================
+  static pw.Widget _clause(String title, List<String> lines) {
+    return pw.Padding(
+      padding: const pw.EdgeInsets.only(bottom: 8),
+      child: pw.Column(crossAxisAlignment: pw.CrossAxisAlignment.start, children: [
+        pw.Text(title, style: pw.TextStyle(fontSize: 10, fontWeight: pw.FontWeight.bold)),
+        ...lines.map((l) => pw.Text(l, style: const pw.TextStyle(fontSize: 9))),
+      ]),
+    );
+  }
+
+  static pw.Widget _requisites(Map<String, String> company, Project project) {
+    return pw.Row(crossAxisAlignment: pw.CrossAxisAlignment.start, children: [
+      pw.Expanded(child: pw.Column(crossAxisAlignment: pw.CrossAxisAlignment.start, children: [
+        pw.Text('ИСПОЛНИТЕЛЬ', style: pw.TextStyle(fontSize: 9, fontWeight: pw.FontWeight.bold)),
+        if (company['name']!.isNotEmpty) pw.Text(company['name']!, style: const pw.TextStyle(fontSize: 9)),
+        if (company['inn']!.isNotEmpty) pw.Text('ИНН: ${company['inn']}', style: const pw.TextStyle(fontSize: 9)),
+        if (company['ogrn']!.isNotEmpty) pw.Text('ОГРН(ИП): ${company['ogrn']}', style: const pw.TextStyle(fontSize: 9)),
+        if (company['legal_address']!.isNotEmpty) pw.Text('Адрес: ${company['legal_address']}', style: const pw.TextStyle(fontSize: 9)),
+        if (company['phone']!.isNotEmpty) pw.Text('Тел: ${company['phone']}', style: const pw.TextStyle(fontSize: 9)),
+        if (company['email']!.isNotEmpty) pw.Text('Email: ${company['email']}', style: const pw.TextStyle(fontSize: 9)),
+        if (company['bank']!.isNotEmpty) pw.Text('Банк: ${company['bank']}', style: const pw.TextStyle(fontSize: 9)),
+        if (company['bik']!.isNotEmpty) pw.Text('БИК: ${company['bik']}', style: const pw.TextStyle(fontSize: 9)),
+        if (company['rs']!.isNotEmpty) pw.Text('Р/с: ${company['rs']}', style: const pw.TextStyle(fontSize: 9)),
+        if (company['ks']!.isNotEmpty) pw.Text('К/с: ${company['ks']}', style: const pw.TextStyle(fontSize: 9)),
+        pw.SizedBox(height: 14),
+        pw.Text('_________________ / _______________', style: const pw.TextStyle(fontSize: 9)),
+      ])),
+      pw.SizedBox(width: 12),
+      pw.Expanded(child: pw.Column(crossAxisAlignment: pw.CrossAxisAlignment.start, children: [
+        pw.Text('ЗАКАЗЧИК', style: pw.TextStyle(fontSize: 9, fontWeight: pw.FontWeight.bold)),
+        if (project.clientName.isNotEmpty) pw.Text(project.clientName, style: const pw.TextStyle(fontSize: 9)),
+        if (project.clientInn.isNotEmpty) pw.Text('ИНН: ${project.clientInn}', style: const pw.TextStyle(fontSize: 9)),
+        if (project.clientPassportNumber.isNotEmpty)
+          pw.Text('Паспорт: ${project.clientPassportSeries} № ${project.clientPassportNumber}',
+              style: const pw.TextStyle(fontSize: 9)),
+        if (project.clientPassportIssuedBy.isNotEmpty)
+          pw.Text('Выдан: ${project.clientPassportIssuedBy} ${project.clientPassportIssueDate}',
+              style: const pw.TextStyle(fontSize: 9)),
+        if (project.clientRegistrationAddress.isNotEmpty)
+          pw.Text('Адрес: ${project.clientRegistrationAddress}', style: const pw.TextStyle(fontSize: 9)),
+        if (project.phone.isNotEmpty) pw.Text('Тел: ${project.phone}', style: const pw.TextStyle(fontSize: 9)),
+        if (project.clientEmail.isNotEmpty) pw.Text('Email: ${project.clientEmail}', style: const pw.TextStyle(fontSize: 9)),
+        pw.SizedBox(height: 14),
+        pw.Text('_________________ / _______________', style: const pw.TextStyle(fontSize: 9)),
+      ])),
+    ]);
+  }
+
+  // ================= СОВМЕСТИМОСТЬ =================
+  static Future<void> generatePurchaseRequest(Project p, List<HistoryItem> h, List<Room> r, double d) async {
+    final bytes = await generatePurchaseRequestBytes(p, h, r, d);
+    final safeName = p.clientName.replaceAll(RegExp(r'[^\w\s]+'), '').trim();
+    await Printing.sharePdf(bytes: bytes, filename: safeName.isNotEmpty ? 'КП_$safeName.pdf' : 'КП_${p.name}.pdf');
+  }
+
+  static Future<void> generateMaterialRequest(Project p, List<HistoryItem> h, List<Room> r) async {
+    final bytes = await generateMaterialRequestBytes(p, h, r);
+    final safeName = p.name.replaceAll(RegExp(r'[^\w\s]+'), '').trim();
+    await Printing.sharePdf(bytes: bytes, filename: safeName.isNotEmpty ? 'Заявка_$safeName.pdf' : 'Заявка_на_материалы.pdf');
   }
 }

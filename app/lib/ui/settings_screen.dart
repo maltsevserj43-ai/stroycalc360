@@ -21,6 +21,13 @@ class _SettingsScreenState extends State<SettingsScreen> {
   final _phoneCtrl = TextEditingController();
   final _emailCtrl = TextEditingController();
   final _siteCtrl = TextEditingController();
+  final _innCtrl = TextEditingController();
+  final _ogrnCtrl = TextEditingController();
+  final _legalAddressCtrl = TextEditingController();
+  final _bankCtrl = TextEditingController();
+  final _bikCtrl = TextEditingController();
+  final _rsCtrl = TextEditingController();
+  final _ksCtrl = TextEditingController();
 
   String? _customLogoPath;
   String? _logoPreset;
@@ -57,6 +64,13 @@ class _SettingsScreenState extends State<SettingsScreen> {
         _phoneCtrl.text = comp['phone'] ?? '';
         _emailCtrl.text = comp['email'] ?? '';
         _siteCtrl.text = comp['site'] ?? '';
+        _innCtrl.text = comp['inn'] ?? '';
+        _ogrnCtrl.text = comp['ogrn'] ?? '';
+        _legalAddressCtrl.text = comp['legal_address'] ?? '';
+        _bankCtrl.text = comp['bank'] ?? '';
+        _bikCtrl.text = comp['bik'] ?? '';
+        _rsCtrl.text = comp['rs'] ?? '';
+        _ksCtrl.text = comp['ks'] ?? '';
         _customLogoPath = prefs.getString('custom_logo_path');
         _logoPreset = prefs.getString('logo_preset');
       });
@@ -64,7 +78,19 @@ class _SettingsScreenState extends State<SettingsScreen> {
   }
 
   Future<void> _saveProfile() async {
-    await Storage.saveCompanyProfile(_nameCtrl.text, _phoneCtrl.text, _emailCtrl.text, _siteCtrl.text);
+    await Storage.saveCompanyProfile(
+      _nameCtrl.text,
+      _phoneCtrl.text,
+      _emailCtrl.text,
+      _siteCtrl.text,
+      inn: _innCtrl.text,
+      ogrn: _ogrnCtrl.text,
+      legalAddress: _legalAddressCtrl.text,
+      bank: _bankCtrl.text,
+      bik: _bikCtrl.text,
+      rs: _rsCtrl.text,
+      ks: _ksCtrl.text,
+    );
     if (mounted) {
       ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Реквизиты сохранены!')));
     }
@@ -138,7 +164,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
     final contactCtrl = TextEditingController(text: _emailCtrl.text);
     final daysPassed = await Storage.getDaysPassed();
     final isPro = await Storage.getIsPro();
-
     if (!mounted) return;
 
     showDialog(
@@ -150,82 +175,63 @@ class _SettingsScreenState extends State<SettingsScreen> {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Text(
-                'Уважаемый мастер! Нам очень важна ваша обратная связь.',
-                style: TextStyle(fontSize: 13),
-              ),
+              const Text('Уважаемый мастер! Нам очень важна ваша обратная связь.', style: TextStyle(fontSize: 13)),
               const SizedBox(height: 12),
               TextField(
                 controller: contactCtrl,
                 keyboardType: TextInputType.emailAddress,
-                decoration: const InputDecoration(
-                  labelText: 'Ваш email или телефон (для ответа)',
-                  border: OutlineInputBorder(),
-                  isDense: true,
-                ),
+                decoration: const InputDecoration(labelText: 'Ваш email или телефон (для ответа)', border: OutlineInputBorder(), isDense: true),
               ),
               const SizedBox(height: 10),
               TextField(
                 controller: feedbackCtrl,
                 maxLines: 4,
-                decoration: const InputDecoration(
-                  labelText: 'Ваш отзыв или предложение',
-                  border: OutlineInputBorder(),
-                  alignLabelWithHint: true,
-                ),
+                decoration: const InputDecoration(labelText: 'Ваш отзыв или предложение', border: OutlineInputBorder(), alignLabelWithHint: true),
               ),
               const SizedBox(height: 16),
-              Text(
-                'Куда отправить? (Письмо уйдет на $myEmail)',
-                style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13, color: adaptSecondaryText(c)),
-              ),
+              Text('Куда отправить? (Письмо уйдет на $myEmail)',
+                  style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13, color: adaptSecondaryText(c))),
               const SizedBox(height: 4),
               Text(
                 'Примечание: если вы не вошли в почтовый ящик, сайт сначала попросит авторизоваться, а затем откроет форму письма.',
                 style: TextStyle(fontSize: 11, color: adaptSecondaryText(c), fontStyle: FontStyle.italic),
               ),
               const SizedBox(height: 10),
-              Row(
-                children: [
-                  Expanded(
-                    child: ElevatedButton(
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: adaptTint(c, Colors.blue),
-                        foregroundColor: adaptOnTint(c, Colors.blue),
-                      ),
-                      onPressed: () async {
-                        final text = 'Отзыв: ${feedbackCtrl.text}\nКонтакт: ${contactCtrl.text}\n---\nУстановлено: $daysPassed дн. назад\nPro: $isPro';
-                        final url = Uri.parse('https://e.mail.ru/compose/?to=$myEmail&subject=Отзыв&body=${Uri.encodeComponent(text)}');
-                        if (!await launchUrl(url)) {
-                          if (c.mounted) {
-                            ScaffoldMessenger.of(c).showSnackBar(const SnackBar(content: Text('Не удалось открыть браузер')));
-                          }
-                        }
-                      },
-                      child: const Text('Mail.ru'),
+              Row(children: [
+                Expanded(
+                  child: ElevatedButton(
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: adaptTint(c, Colors.blue),
+                      foregroundColor: adaptOnTint(c, Colors.blue),
                     ),
+                    onPressed: () async {
+                      final text = 'Отзыв: ${feedbackCtrl.text}\nКонтакт: ${contactCtrl.text}\n---\nУстановлено: $daysPassed дн. назад\nPro: $isPro';
+                      final url = Uri.parse('https://e.mail.ru/compose/?to=$myEmail&subject=Отзыв&body=${Uri.encodeComponent(text)}');
+                      if (!await launchUrl(url)) {
+                        if (c.mounted) ScaffoldMessenger.of(c).showSnackBar(const SnackBar(content: Text('Не удалось открыть браузер')));
+                      }
+                    },
+                    child: const Text('Mail.ru'),
                   ),
-                  const SizedBox(width: 10),
-                  Expanded(
-                    child: ElevatedButton(
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: adaptTint(c, Colors.red),
-                        foregroundColor: adaptOnTint(c, Colors.red),
-                      ),
-                      onPressed: () async {
-                        final text = 'Отзыв: ${feedbackCtrl.text}\nКонтакт: ${contactCtrl.text}\n---\nУстановлено: $daysPassed дн. назад\nPro: $isPro';
-                        final url = Uri.parse('https://mail.yandex.ru/compose?to=$myEmail&subject=Отзыв&body=${Uri.encodeComponent(text)}');
-                        if (!await launchUrl(url)) {
-                          if (c.mounted) {
-                            ScaffoldMessenger.of(c).showSnackBar(const SnackBar(content: Text('Не удалось открыть браузер')));
-                          }
-                        }
-                      },
-                      child: const Text('Яндекс'),
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: ElevatedButton(
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: adaptTint(c, Colors.red),
+                      foregroundColor: adaptOnTint(c, Colors.red),
                     ),
+                    onPressed: () async {
+                      final text = 'Отзыв: ${feedbackCtrl.text}\nКонтакт: ${contactCtrl.text}\n---\nУстановлено: $daysPassed дн. назад\nPro: $isPro';
+                      final url = Uri.parse('https://mail.yandex.ru/compose?to=$myEmail&subject=Отзыв&body=${Uri.encodeComponent(text)}');
+                      if (!await launchUrl(url)) {
+                        if (c.mounted) ScaffoldMessenger.of(c).showSnackBar(const SnackBar(content: Text('Не удалось открыть браузер')));
+                      }
+                    },
+                    child: const Text('Яндекс'),
                   ),
-                ],
-              ),
+                ),
+              ]),
               const SizedBox(height: 10),
               SizedBox(
                 width: double.infinity,
@@ -238,9 +244,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                     final text = 'Отзыв: ${feedbackCtrl.text}\nКонтакт: ${contactCtrl.text}\n---\nУстановлено: $daysPassed дн. назад\nPro: $isPro';
                     final url = Uri.parse('https://mail.google.com/mail/?view=cm&fs=1&to=$myEmail&su=Отзыв&body=${Uri.encodeComponent(text)}');
                     if (!await launchUrl(url)) {
-                      if (c.mounted) {
-                        ScaffoldMessenger.of(c).showSnackBar(const SnackBar(content: Text('Не удалось открыть браузер')));
-                      }
+                      if (c.mounted) ScaffoldMessenger.of(c).showSnackBar(const SnackBar(content: Text('Не удалось открыть браузер')));
                     }
                   },
                   child: const Text('Gmail'),
@@ -256,41 +260,29 @@ class _SettingsScreenState extends State<SettingsScreen> {
             onPressed: () async {
               final text = 'Отзыв: ${feedbackCtrl.text}\nКонтакт: ${contactCtrl.text}\n---\nУстановлено: $daysPassed дн. назад\nPro: $isPro';
               await Clipboard.setData(ClipboardData(text: text));
-              if (c.mounted) {
-                ScaffoldMessenger.of(c).showSnackBar(const SnackBar(content: Text('Текст скопирован!')));
-              }
+              if (c.mounted) ScaffoldMessenger.of(c).showSnackBar(const SnackBar(content: Text('Текст скопирован!')));
             },
           ),
-          TextButton(
-            onPressed: () => Navigator.pop(c),
-            child: const Text('Закрыть', style: TextStyle(color: Colors.grey)),
-          ),
+          TextButton(onPressed: () => Navigator.pop(c), child: const Text('Закрыть', style: TextStyle(color: Colors.grey))),
         ],
       ),
     );
   }
 
-  // ===== ЭКСПОРТ / ИМПОРТ ПРАЙСОВ (CSV, Pro) =====
+  // ===== CSV ПРАЙСЫ (Pro) =====
   Future<void> _exportPricesCsv() async {
-    if (!_isPro) {
-      _showProRequired();
-      return;
-    }
+    if (!_isPro) { _showProRequired(); return; }
     final markup = await Storage.getMarkup();
     final prices = await Storage.getMaterialPrices();
     final works = await Storage.getWorks();
-
     final buf = StringBuffer();
     buf.writeln('#MARKUP;${markup.toStringAsFixed(2)}');
-    prices.forEach((name, price) {
-      buf.writeln('#MATERIAL;$name;${price.toStringAsFixed(2)}');
-    });
+    prices.forEach((name, price) => buf.writeln('#MATERIAL;$name;${price.toStringAsFixed(2)}'));
     works.forEach((name, data) {
       final p = (data['price'] as num?)?.toDouble() ?? 0;
       final q = (data['qty'] as num?)?.toDouble() ?? 1;
       buf.writeln('#WORK;$name;${p.toStringAsFixed(2)};${q.toStringAsFixed(2)}');
     });
-
     final csv = buf.toString();
     await Clipboard.setData(ClipboardData(text: csv));
     if (!mounted) return;
@@ -311,26 +303,18 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   borderRadius: BorderRadius.circular(8),
                   border: Border.all(color: adaptNeutralBorder(c)),
                 ),
-                child: SelectableText(
-                  csv,
-                  style: TextStyle(fontSize: 11, color: adaptNeutralFg(c)),
-                ),
+                child: SelectableText(csv, style: TextStyle(fontSize: 11, color: adaptNeutralFg(c))),
               ),
             ],
           ),
         ),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(c), child: const Text('Закрыть')),
-        ],
+        actions: [TextButton(onPressed: () => Navigator.pop(c), child: const Text('Закрыть'))],
       ),
     );
   }
 
   Future<void> _importPricesCsv() async {
-    if (!_isPro) {
-      _showProRequired();
-      return;
-    }
+    if (!_isPro) { _showProRequired(); return; }
     final ctrl = TextEditingController();
     final ok = await showDialog<bool>(
       context: context,
@@ -342,11 +326,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
             children: [
               const Text('Вставьте CSV-текст из файла (формат: #MARKUP;20, #MATERIAL;Название;Цена, #WORK;Название;Цена;Кол-во).'),
               const SizedBox(height: 10),
-              TextField(
-                controller: ctrl,
-                maxLines: 6,
-                decoration: const InputDecoration(border: OutlineInputBorder()),
-              ),
+              TextField(controller: ctrl, maxLines: 6, decoration: const InputDecoration(border: OutlineInputBorder())),
             ],
           ),
         ),
@@ -356,13 +336,11 @@ class _SettingsScreenState extends State<SettingsScreen> {
         ],
       ),
     );
-
     if (ok != true) return;
 
     double? markup;
     final prices = <String, double>{};
     final works = <String, dynamic>{};
-
     for (var raw in ctrl.text.split('\n')) {
       final line = raw.trim();
       if (line.isEmpty) continue;
@@ -386,11 +364,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
         }
       }
     }
-
     if (markup != null) await Storage.saveMarkup(markup);
     if (prices.isNotEmpty) await Storage.saveMaterialPrices(prices);
     if (works.isNotEmpty) await Storage.saveWorks(works);
-
     if (mounted) {
       ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Прайс загружен!')));
       _load();
@@ -403,14 +379,12 @@ class _SettingsScreenState extends State<SettingsScreen> {
       builder: (c) => AlertDialog(
         title: const Text('Доступно в Pro'),
         content: const Text('Экспорт и импорт прайсов доступны в Pro-версии. Включите Pro-переключатель выше.'),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(c), child: const Text('Понятно')),
-        ],
+        actions: [TextButton(onPressed: () => Navigator.pop(c), child: const Text('Понятно'))],
       ),
     );
   }
 
-  // ===== РЕЗЕРВНАЯ КОПИЯ (JSON) =====
+  // ===== РЕЗЕРВНАЯ КОПИЯ =====
   Future<void> _backupAll() async {
     final data = await Storage.exportAllData();
     if (!mounted) return;
@@ -433,25 +407,19 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Row(
-                      children: [
-                        Icon(Icons.info_outline, color: adaptOnTint(c, Colors.blue), size: 20),
-                        const SizedBox(width: 8),
-                        Text(
-                          'Что делать с этим кодом?',
-                          style: TextStyle(fontWeight: FontWeight.bold, color: adaptOnTint(c, Colors.blue)),
-                        ),
-                      ],
-                    ),
+                    Row(children: [
+                      Icon(Icons.info_outline, color: adaptOnTint(c, Colors.blue), size: 20),
+                      const SizedBox(width: 8),
+                      Text('Что делать с этим кодом?',
+                          style: TextStyle(fontWeight: FontWeight.bold, color: adaptOnTint(c, Colors.blue))),
+                    ]),
                     const SizedBox(height: 6),
                     const Text('1. Нажмите «Скопировать».', style: TextStyle(fontSize: 12)),
                     const Text('2. Сохраните код в надёжном месте (Telegram «Избранное», Заметки).', style: TextStyle(fontSize: 12)),
                     const Text('3. При смене телефона вставьте его в «Восстановить из копии».', style: TextStyle(fontSize: 12)),
                     const SizedBox(height: 6),
-                    Text(
-                      '⚠️ Никому не отправляйте этот код!',
-                      style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: adaptOnTint(c, Colors.red)),
-                    ),
+                    Text('⚠️ Никому не отправляйте этот код!',
+                        style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: adaptOnTint(c, Colors.red))),
                   ],
                 ),
               ),
@@ -463,10 +431,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   border: Border.all(color: adaptNeutralBorder(c)),
                   borderRadius: BorderRadius.circular(8),
                 ),
-                child: SelectableText(
-                  data,
-                  style: TextStyle(fontSize: 10, color: adaptNeutralFg(c)),
-                ),
+                child: SelectableText(data, style: TextStyle(fontSize: 10, color: adaptNeutralFg(c))),
               ),
             ],
           ),
@@ -477,9 +442,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
             label: const Text('Скопировать'),
             onPressed: () async {
               await Clipboard.setData(ClipboardData(text: data));
-              if (c.mounted) {
-                ScaffoldMessenger.of(c).showSnackBar(const SnackBar(content: Text('Код скопирован в буфер обмена!')));
-              }
+              if (c.mounted) ScaffoldMessenger.of(c).showSnackBar(const SnackBar(content: Text('Код скопирован в буфер обмена!')));
             },
           ),
           TextButton.icon(
@@ -489,10 +452,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
               final Uri emailLaunchUri = Uri(
                 scheme: 'mailto',
                 path: myEmail,
-                query: Uri(queryParameters: {
-                  'subject': 'Резервная копия СтройКальк360',
-                  'body': data,
-                }).query,
+                query: Uri(queryParameters: {'subject': 'Резервная копия СтройКальк360', 'body': data}).query,
               );
               try {
                 await launchUrl(emailLaunchUri);
@@ -517,11 +477,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
       context: context,
       builder: (c) => AlertDialog(
         title: const Text('Вставьте код копии'),
-        content: TextField(
-          controller: ctrl,
-          maxLines: 5,
-          decoration: const InputDecoration(border: OutlineInputBorder()),
-        ),
+        content: TextField(controller: ctrl, maxLines: 5, decoration: const InputDecoration(border: OutlineInputBorder())),
         actions: [
           TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('Отмена')),
           ElevatedButton(onPressed: () => Navigator.pop(c, true), child: const Text('Восстановить')),
@@ -549,11 +505,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
       );
     }
     if (_logoPreset != null) {
-      return Icon(
-        _logoPresets[_logoPreset] ?? Icons.image,
-        size: 36,
-        color: adaptOnTint(context, Colors.blue),
-      );
+      return Icon(_logoPresets[_logoPreset] ?? Icons.image, size: 36, color: adaptOnTint(context, Colors.blue));
     }
     return Icon(Icons.image_outlined, size: 36, color: adaptNeutralFg(context));
   }
@@ -605,7 +557,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
           ),
 
           const SizedBox(height: 20),
-          const Text('Мои реквизиты (для КП)', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
+          const Text('Мои реквизиты (для КП и договора)', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
           const SizedBox(height: 10),
           TextField(controller: _nameCtrl, decoration: const InputDecoration(labelText: 'Название компании / ИП', border: OutlineInputBorder())),
           const SizedBox(height: 10),
@@ -614,6 +566,24 @@ class _SettingsScreenState extends State<SettingsScreen> {
           TextField(controller: _emailCtrl, decoration: const InputDecoration(labelText: 'Email', border: OutlineInputBorder())),
           const SizedBox(height: 10),
           TextField(controller: _siteCtrl, decoration: const InputDecoration(labelText: 'Сайт / Соцсети', border: OutlineInputBorder())),
+          const SizedBox(height: 16),
+          Text('Реквизиты для договора', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: secondary)),
+          const SizedBox(height: 8),
+          TextField(controller: _innCtrl, decoration: const InputDecoration(labelText: 'ИНН', border: OutlineInputBorder())),
+          const SizedBox(height: 8),
+          TextField(controller: _ogrnCtrl, decoration: const InputDecoration(labelText: 'ОГРН / ОГРНИП', border: OutlineInputBorder())),
+          const SizedBox(height: 8),
+          TextField(controller: _legalAddressCtrl, decoration: const InputDecoration(labelText: 'Юридический адрес', border: OutlineInputBorder())),
+          const SizedBox(height: 8),
+          TextField(controller: _bankCtrl, decoration: const InputDecoration(labelText: 'Банк', border: OutlineInputBorder())),
+          const SizedBox(height: 8),
+          Row(children: [
+            Expanded(child: TextField(controller: _bikCtrl, decoration: const InputDecoration(labelText: 'БИК', border: OutlineInputBorder()))),
+            const SizedBox(width: 8),
+            Expanded(child: TextField(controller: _rsCtrl, decoration: const InputDecoration(labelText: 'Р/с', border: OutlineInputBorder()))),
+            const SizedBox(width: 8),
+            Expanded(child: TextField(controller: _ksCtrl, decoration: const InputDecoration(labelText: 'К/с', border: OutlineInputBorder()))),
+          ]),
           const SizedBox(height: 10),
           ElevatedButton.icon(
             onPressed: _saveProfile,
@@ -621,12 +591,11 @@ class _SettingsScreenState extends State<SettingsScreen> {
             label: const Text('Сохранить реквизиты'),
           ),
 
-          // ===== ЛОГОТИП ДЛЯ КП =====
           const SizedBox(height: 20),
           const Text('Логотип для КП', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
           const SizedBox(height: 6),
           Text(
-            'Ставится только в шапку КП. В заявке на материалы не используется. Если не выбран — логотипа в КП нет.',
+            'Ставится только в шапку КП (крупнее). В договоре, акте и заявке — без логотипа. Если не выбран — логотипа в КП нет.',
             style: TextStyle(fontSize: 12, color: secondary),
           ),
           const SizedBox(height: 10),
@@ -637,46 +606,44 @@ class _SettingsScreenState extends State<SettingsScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Row(
-                    children: [
-                      Container(
-                        width: 64,
-                        height: 64,
-                        decoration: BoxDecoration(
-                          color: adaptNeutralBg(context),
-                          borderRadius: BorderRadius.circular(12),
-                          border: Border.all(color: adaptNeutralBorder(context)),
-                        ),
-                        alignment: Alignment.center,
-                        padding: const EdgeInsets.all(6),
-                        child: _logoPreview(context),
+                  Row(children: [
+                    Container(
+                      width: 64,
+                      height: 64,
+                      decoration: BoxDecoration(
+                        color: adaptNeutralBg(context),
+                        borderRadius: BorderRadius.circular(12),
+                        border: Border.all(color: adaptNeutralBorder(context)),
                       ),
-                      const SizedBox(width: 12),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            ElevatedButton.icon(
-                              onPressed: _pickLogo,
-                              icon: const Icon(Icons.photo_library_outlined),
-                              label: Text(_hasCustomLogo() ? 'Заменить свой логотип' : 'Выбрать свой логотип'),
-                            ),
-                            if (_hasCustomLogo())
-                              TextButton.icon(
-                                onPressed: _removeCustomLogo,
-                                icon: const Icon(Icons.delete_outline, color: Colors.red),
-                                label: const Text('Удалить свой логотип', style: TextStyle(color: Colors.red)),
-                              ),
+                      alignment: Alignment.center,
+                      padding: const EdgeInsets.all(6),
+                      child: _logoPreview(context),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          ElevatedButton.icon(
+                            onPressed: _pickLogo,
+                            icon: const Icon(Icons.photo_library_outlined),
+                            label: Text(_hasCustomLogo() ? 'Заменить свой логотип' : 'Выбрать свой логотип'),
+                          ),
+                          if (_hasCustomLogo())
                             TextButton.icon(
-                              onPressed: _selectNoLogo,
-                              icon: const Icon(Icons.block, size: 18, color: Colors.grey),
-                              label: const Text('Без логотипа', style: TextStyle(color: Colors.grey)),
+                              onPressed: _removeCustomLogo,
+                              icon: const Icon(Icons.delete_outline, color: Colors.red),
+                              label: const Text('Удалить свой логотип', style: TextStyle(color: Colors.red)),
                             ),
-                          ],
-                        ),
+                          TextButton.icon(
+                            onPressed: _selectNoLogo,
+                            icon: const Icon(Icons.block, size: 18, color: Colors.grey),
+                            label: const Text('Без логотипа', style: TextStyle(color: Colors.grey)),
+                          ),
+                        ],
                       ),
-                    ],
-                  ),
+                    ),
+                  ]),
                   const SizedBox(height: 12),
                   Text('Или выберите одну из 10 иконок:', style: TextStyle(fontSize: 13, color: secondary)),
                   const SizedBox(height: 8),
@@ -738,13 +705,11 @@ class _SettingsScreenState extends State<SettingsScreen> {
           ),
 
           const SizedBox(height: 30),
-          const Row(
-            children: [
-              Text('Мои расценки (CSV)', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
-              SizedBox(width: 6),
-              Icon(Icons.workspace_premium, size: 18, color: Colors.orange),
-            ],
-          ),
+          const Row(children: [
+            Text('Мои расценки (CSV)', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
+            SizedBox(width: 6),
+            Icon(Icons.workspace_premium, size: 18, color: Colors.orange),
+          ]),
           const SizedBox(height: 10),
           Card(
             shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
@@ -769,10 +734,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
           const SizedBox(height: 30),
           const Text('Поддержка', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
           const SizedBox(height: 4),
-          Text(
-            'Обратная связь не относится к резервному копированию — это связь с разработчиком.',
-            style: TextStyle(fontSize: 12, color: secondary),
-          ),
+          Text('Обратная связь не относится к резервному копированию — это связь с разработчиком.',
+              style: TextStyle(fontSize: 12, color: secondary)),
           const SizedBox(height: 10),
           Card(
             shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
@@ -785,10 +748,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
           ),
 
           const SizedBox(height: 20),
-          Text(
-            'Версия 1.0.0 (Бета).\nВ период тестирования все функции доступны бесплатно.',
-            style: TextStyle(color: secondary, fontSize: 12),
-          ),
+          Text('Версия 1.0.0 (Бета).\nВ период тестирования все функции доступны бесплатно.',
+              style: TextStyle(color: secondary, fontSize: 12)),
         ],
       ),
     );

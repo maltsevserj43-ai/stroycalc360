@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'ui/main_navigation.dart';
+import 'ui/welcome_pro_screen.dart';
 
-final ValueNotifier<ThemeMode> themeModeNotifier = ValueNotifier(ThemeMode.system);
+final ValueNotifier<ThemeMode> themeModeNotifier =
+    ValueNotifier(ThemeMode.system);
 
 Future<void> loadThemeMode() async {
   final prefs = await SharedPreferences.getInstance();
@@ -34,10 +36,34 @@ void main() async {
   runApp(const StroyCalcApp());
 }
 
-class StroyCalcApp extends StatelessWidget {
+class StroyCalcApp extends StatefulWidget {
   const StroyCalcApp({super.key});
+  @override
+  State<StroyCalcApp> createState() => _StroyCalcAppState();
+}
 
+class _StroyCalcAppState extends State<StroyCalcApp> {
   static const double _radius = 16;
+
+  bool _checkingWelcome = true;
+  bool _showWelcome = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _checkWelcome();
+  }
+
+  Future<void> _checkWelcome() async {
+    final prefs = await SharedPreferences.getInstance();
+    final shown = prefs.getBool('welcome_shown') ?? false;
+    if (mounted) {
+      setState(() {
+        _showWelcome = !shown;
+        _checkingWelcome = false;
+      });
+    }
+  }
 
   ThemeData _buildTheme(Brightness brightness) {
     final isDark = brightness == Brightness.dark;
@@ -137,7 +163,13 @@ class StroyCalcApp extends StatelessWidget {
           theme: _buildTheme(Brightness.light),
           darkTheme: _buildTheme(Brightness.dark),
           themeMode: mode,
-          home: const MainNavigation(),
+          home: _checkingWelcome
+              ? const Scaffold(body: Center(child: CircularProgressIndicator()))
+              : (_showWelcome
+                  ? WelcomeProScreen(
+                      onDone: () => setState(() => _showWelcome = false),
+                    )
+                  : const MainNavigation()),
         );
       },
     );
