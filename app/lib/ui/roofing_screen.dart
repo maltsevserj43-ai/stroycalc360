@@ -35,16 +35,33 @@ class _RoofingScreenState extends State<RoofingScreen> {
 
   void _save() async {
     if (_res.isEmpty || _res.contains('ОШИБКА')) return;
-    final inputs = {'len': _len.text, 'wid': _wid.text, 'angle': _angle.text, 'overhang': _overhang.text, 'coverType': _coverType};
+    final inputs = {
+      'len': _len.text,
+      'wid': _wid.text,
+      'angle': _angle.text,
+      'overhang': _overhang.text,
+      'coverType': _coverType
+    };
     if (widget.roomId != null) {
-      await Storage.saveHistory(HistoryItem(id: widget.editItem?.id ?? const Uuid().v4(), roomId: widget.roomId!, calculatorName: 'Кровля и утепление', resultText: _res, date: DateTime.now().toString().substring(0, 16), inputs: inputs, materials: _m));
+      await Storage.saveHistory(HistoryItem(
+        id: widget.editItem?.id ?? const Uuid().v4(),
+        roomId: widget.roomId!,
+        calculatorName: 'Кровля и утепление',
+        resultText: _res,
+        date: DateTime.now().toString().substring(0, 16),
+        inputs: inputs,
+        materials: _m,
+      ));
       if (mounted) Navigator.pop(context);
     } else {
       showSaveDialog(context, 'Кровля и утепление', _res, inputs, _m);
     }
   }
 
-  Widget _sec(String t) => Padding(padding: const EdgeInsets.only(top: 20, bottom: 8), child: Text(t, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold)));
+  Widget _sec(String t) => Padding(
+        padding: const EdgeInsets.only(top: 20, bottom: 8),
+        child: Text(t, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
+      );
 
   @override
   Widget build(BuildContext context) {
@@ -57,98 +74,115 @@ class _RoofingScreenState extends State<RoofingScreen> {
           children: [
             _sec('Геометрия'),
             Row(children: [
-              Expanded(child: TextField(controller: _len, decoration: const InputDecoration(labelText: 'Длина дома (м)'))),
+              Expanded(
+                child: TextField(
+                  controller: _len,
+                  decoration: const InputDecoration(labelText: 'Длина дома (м)'),
+                ),
+              ),
               const SizedBox(width: 8),
-              Expanded(child: TextField(controller: _wid, decoration: const InputDecoration(labelText: 'Ширина/пролет (м)'))),
+              Expanded(
+                child: TextField(
+                  controller: _wid,
+                  decoration: const InputDecoration(labelText: 'Ширина/пролет (м)'),
+                ),
+              ),
             ]),
             const SizedBox(height: 12),
             Row(children: [
-              Expanded(child: TextField(controller: _angle, decoration: const InputDecoration(labelText: 'Угол ската (°)'))),
+              Expanded(
+                child: TextField(
+                  controller: _angle,
+                  decoration: const InputDecoration(labelText: 'Угол ската (°)'),
+                ),
+              ),
               const SizedBox(width: 8),
-              Expanded(child: TextField(controller: _overhang, decoration: const InputDecoration(labelText: 'Свес (м)'))),
+              Expanded(
+                child: TextField(
+                  controller: _overhang,
+                  decoration: const InputDecoration(labelText: 'Свес (м)'),
+                ),
+              ),
             ]),
             const SizedBox(height: 12),
             DropdownButtonFormField<String>(
               value: _coverType,
-              decoration: const InputDecoration(labelText: 'Кровельное покрытие', border: OutlineInputBorder()),
-              items: ['Металлочерепица Монтеррей', 'Профнастил М20'].map((e) => DropdownMenuItem(value: e, child: Text(e))).toList(),
+              decoration: const InputDecoration(
+                labelText: 'Кровельное покрытие',
+                border: OutlineInputBorder(),
+              ),
+              items: ['Металлочерепица Монтеррей', 'Профнастил М20']
+                  .map((e) => DropdownMenuItem(value: e, child: Text(e)))
+                  .toList(),
               onChanged: (v) => setState(() => _coverType = v!),
             ),
             const SizedBox(height: 20),
             ElevatedButton(
               onPressed: () => setState(() {
-                final len = _p(_len.text); 
-                final span = _p(_wid.text); 
-                final angle = _p(_angle.text); 
+                final len = _p(_len.text);
+                final span = _p(_wid.text);
+                final angle = _p(_angle.text);
                 final over = _p(_overhang.text);
-                
-                if (len <= 0 || span <= 0 || span > 6.0) { _res = 'ОШИБКА: Пролет до 6 м!'; _m = []; return; }
-                
+                if (len <= 0 || span <= 0 || span > 6.0) {
+                  _res = 'ОШИБКА: Пролет до 6 м!';
+                  _m = [];
+                  return;
+                }
+
                 final rafLen = (span / 2) / cos(angle * pi / 180) + over;
                 final area = rafLen * len * 2;
                 final per = len * 2 + span * 2;
-                final ridgeLen = len + 2 * over; // Конек с учетом свесов
-                
-                // Кровля (с нахлестом)
+
                 final coverArea = area * 1.1;
-                final coverCount = _coverType.contains('Металлочерепица') ? (coverArea / 4.0).ceil() : (coverArea / 2.2).ceil();
-                
-                // Обрешетка (шаг 350/400) -> доска 6м
+                final coverCount = _coverType.contains('Металлочерепица')
+                    ? (coverArea / 4.0).ceil()
+                    : (coverArea / 2.2).ceil();
+
                 final bStep = _coverType.contains('Металлочерепица') ? 0.35 : 0.4;
                 final battenLen = (rafLen / bStep) * len * 2 * 1.1;
-                final boardsBatten6m = (battenLen / 6).ceil();
-                
-                // Утепление и пленки
+
                 final insVol = area * 0.2;
                 final vaporArea = area * 1.15;
                 final membArea = area * 1.15;
-                
-                // Вентбрусок 3м
-                final ventBarLen = rafLen * (len / 0.6).ceil() * 2;
-                final ventBars3m = (ventBarLen / 3).ceil();
-                
-                // Подшив 6м
+                final ventBar = rafLen * (len / 0.6).ceil() * 2;
                 final fasciaLen = per;
-                final boardsFascia6m = (fasciaLen / 6).ceil();
-                
-                // Планки (длина 2м)
-                final ridgePl = (ridgeLen / 1.9).ceil();
-                final endPl = ((rafLen * 4) / 1.9).ceil();
-                final cornPl = ((len * 2) / 1.9).ceil();
+
+                final ridgePl = (len / 1.9).ceil() * 2.0;
+                final endPl = ((rafLen * 4) / 1.9).ceil() * 2.0;
+                final cornPl = ((len * 2) / 1.9).ceil() * 2.0;
                 final snowGuards = (len / 3).ceil();
-                
+
                 _res = 'Площадь скатов: ${area.toStringAsFixed(1)} м²\n'
-                    'Конек: ${ridgeLen.toStringAsFixed(1)} м\n'
-                    'Кровля: $coverCount шт ($_coverType)\n\n'
-                    'Пиломатериал (доска 6м):\n'
-                    '- Обрешетка 25х100: $boardsBatten6m шт\n'
-                    '- Подшив 25х150: $boardsFascia6m шт\n'
-                    'Брусок 3м (вентзазор 50х50): $ventBars3m шт\n\n'
+                    'Стропило: ${rafLen.toStringAsFixed(2)} м, Конек: ${len.toStringAsFixed(1)} м\n'
+                    'Кровля: $coverCount шт ($_coverType, лист ${rafLen.toStringAsFixed(2)} м, площадь ${coverArea.toStringAsFixed(1)} м²)\n'
+                    'Обрешетка 25х100: ${battenLen.toStringAsFixed(0)} м.п.\n'
+                    'Вентбрусок 50х50: ${ventBar.toStringAsFixed(0)} м.п.\n'
                     'Утеплитель 200мм: ${insVol.toStringAsFixed(1)} м³\n'
                     'Мембрана: ${membArea.toStringAsFixed(1)} м²\n'
-                    'Пароизоляция: ${vaporArea.toStringAsFixed(1)} м²\n\n'
-                    'Планки (2м):\n'
-                    '- Конек: $ridgePl шт\n'
-                    '- Торцевые: $endPl шт\n'
-                    '- Карнизные: $cornPl шт\n'
-                                        'Снегозадержатели (3м): $snowGuards шт\n\n'
-                    'Справочно: запас на кровлю 10% (нахлест), на пленки 15% (нахлест), обрешетка и вентбрусок с запасом 10% на подрезку.';
+                    'Пароизоляция: ${vaporArea.toStringAsFixed(1)} м²\n'
+                    'Подшив 25х150: ${fasciaLen.toStringAsFixed(1)} м.п.\n'
+                    'Конек 2м: $ridgePl шт, Торцевые 2м: $endPl шт, Карнизные 2м: $cornPl шт\n'
+                    'Снегозадержатели 3м: $snowGuards шт';
 
                 _m = [
-                  MaterialItem(name: '$_coverType', qty: coverCount.toDouble(), unit: 'шт'),
-                  MaterialItem(name: 'Доска 6м (обрешетка 25х100)', qty: boardsBatten6m.toDouble(), unit: 'шт'),
-                  MaterialItem(name: 'Доска 6м (подшив 25х150)', qty: boardsFascia6m.toDouble(), unit: 'шт'),
-                  MaterialItem(name: 'Брусок 3м (вентзазор 50х50)', qty: ventBars3m.toDouble(), unit: 'шт'),
+                  MaterialItem(
+                    name: '$_coverType, лист ${rafLen.toStringAsFixed(2)} м (${coverArea.toStringAsFixed(1)} м²)',
+                    qty: coverCount.toDouble(),
+                    unit: 'шт',
+                  ),
+                  MaterialItem(name: 'Обрешетка 25х100', qty: battenLen, unit: 'м.п.'),
+                  MaterialItem(name: 'Вентбрусок 50х50', qty: ventBar, unit: 'м.п.'),
                   MaterialItem(name: 'Утеплитель 200мм', qty: insVol, unit: 'м³'),
                   MaterialItem(name: 'Мембрана', qty: membArea, unit: 'м²'),
                   MaterialItem(name: 'Пароизоляция', qty: vaporArea, unit: 'м²'),
-                  MaterialItem(name: 'Конек 2м', qty: ridgePl.toDouble(), unit: 'шт'),
-                  MaterialItem(name: 'Торцевая планка 2м', qty: endPl.toDouble(), unit: 'шт'),
-                  MaterialItem(name: 'Карнизная планка 2м', qty: cornPl.toDouble(), unit: 'шт'),
+                  MaterialItem(name: 'Доска подшива 25х150', qty: fasciaLen, unit: 'м.п.'),
+                  MaterialItem(name: 'Конек 2м', qty: ridgePl, unit: 'шт'),
+                  MaterialItem(name: 'Торцевая планка 2м', qty: endPl, unit: 'шт'),
+                  MaterialItem(name: 'Карнизная планка 2м', qty: cornPl, unit: 'шт'),
                   MaterialItem(name: 'Снегозадержатель 3м', qty: snowGuards.toDouble(), unit: 'шт'),
-                  MaterialItem(name: 'Саморез кровельный 4.8х50', qty: (coverArea * 8).ceilToDouble(), unit: 'шт'),
-                  MaterialItem(name: 'Саморез по дереву 4.2х75', qty: ((ridgePl + endPl + cornPl) * 6).ceilToDouble(), unit: 'шт'),
-                  MaterialItem(name: 'Гвозди 3х70 (обрешетка)', qty: (boardsBatten6m * 30).ceilToDouble(), unit: 'шт'),
+                  MaterialItem(name: 'Саморезы кровельные 4.8х50 (с ЭПДМ)', qty: (coverArea * 8).ceilToDouble(), unit: 'шт'),
+                  MaterialItem(name: 'Саморезы по дереву 4.2х75 (планки)', qty: ((ridgePl + endPl + cornPl) * 6).ceilToDouble(), unit: 'шт'),
+                  MaterialItem(name: 'Гвозди 3х70 (обрешетка)', qty: (battenLen * 3).ceilToDouble(), unit: 'шт'),
                   MaterialItem(name: 'Скобы 11мм (пленки)', qty: (area * 40).ceilToDouble(), unit: 'шт'),
                 ];
               }),
@@ -156,10 +190,21 @@ class _RoofingScreenState extends State<RoofingScreen> {
             ),
             if (_res.isNotEmpty) ...[
               const SizedBox(height: 20),
-              Text(_res, style: TextStyle(fontSize: 14, color: _res.contains('ОШИБКА') ? Colors.red : Colors.blue, fontWeight: FontWeight.bold)),
+              Text(
+                _res,
+                style: TextStyle(
+                  fontSize: 14,
+                  color: _res.contains('ОШИБКА') ? Colors.red : Colors.blue,
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
               if (!_res.contains('ОШИБКА')) ...[
                 const SizedBox(height: 16),
-                OutlinedButton.icon(onPressed: _save, icon: const Icon(Icons.save), label: const Text('Сохранить')),
+                OutlinedButton.icon(
+                  onPressed: _save,
+                  icon: const Icon(Icons.save),
+                  label: const Text('Сохранить'),
+                ),
               ]
             ],
           ],

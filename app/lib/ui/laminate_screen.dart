@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'save_dialog.dart';
 import '../models.dart';
 import '../storage.dart';
+import '../utils.dart';
 import 'package:uuid/uuid.dart';
 
 double _p(String t) => t.isEmpty ? 0 : double.tryParse(t.replaceAll(',', '.')) ?? 0;
@@ -20,6 +21,7 @@ class _LaminateScreenState extends State<LaminateScreen> {
       _uRoll, _sLen, _sRes, _sIn, _sOut, _sConn, _sPlug, _fast;
 
   String _res = '';
+  String _layout = '';
   List<MaterialItem> _m = [];
 
   @override
@@ -45,10 +47,20 @@ class _LaminateScreenState extends State<LaminateScreen> {
   void _save() async {
     if (_res.isEmpty) return;
     final inputs = {
-      'len': _len.text, 'wid': _wid.text, 'pL': _pL.text, 'pW': _pW.text,
-      'pack': _pack.text, 'reserve': _reserve.text, 'uRoll': _uRoll.text,
-      'sLen': _sLen.text, 'sRes': _sRes.text, 'sIn': _sIn.text, 'sOut': _sOut.text,
-      'sConn': _sConn.text, 'sPlug': _sPlug.text, 'fast': _fast.text,
+      'len': _len.text,
+      'wid': _wid.text,
+      'pL': _pL.text,
+      'pW': _pW.text,
+      'pack': _pack.text,
+      'reserve': _reserve.text,
+      'uRoll': _uRoll.text,
+      'sLen': _sLen.text,
+      'sRes': _sRes.text,
+      'sIn': _sIn.text,
+      'sOut': _sOut.text,
+      'sConn': _sConn.text,
+      'sPlug': _sPlug.text,
+      'fast': _fast.text,
     };
     if (widget.roomId != null) {
       await Storage.saveHistory(HistoryItem(
@@ -66,22 +78,61 @@ class _LaminateScreenState extends State<LaminateScreen> {
     }
   }
 
-  Widget _sec(String t, IconData i) => Padding(
+  Widget _sec(BuildContext context, String t, IconData i) => Padding(
         padding: const EdgeInsets.only(top: 20, bottom: 8),
         child: Row(children: [
-          Icon(i, size: 20, color: Colors.blue),
+          Icon(i, size: 20, color: adaptOnTint(context, Colors.blue)),
           const SizedBox(width: 8),
           Text(t, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
         ]),
       );
 
-  Widget _hint(String t) => Padding(
+  Widget _hint(BuildContext context, String t) => Padding(
         padding: const EdgeInsets.only(bottom: 8),
-        child: Text(t, style: TextStyle(color: Colors.grey.shade600, fontSize: 12, fontStyle: FontStyle.italic)),
+        child: Text(
+          t,
+          style: TextStyle(color: adaptSecondaryText(context), fontSize: 12, fontStyle: FontStyle.italic),
+        ),
       );
+
+  String _layoutInfo(double areaW, double areaH, double plankL, double plankW) {
+    if (areaW <= 0 || areaH <= 0 || plankL <= 0 || plankW <= 0) return '';
+    final plM = plankL / 1000;
+    final pwM = plankW / 1000;
+    final nRows = (areaH / pwM).ceil();
+    final nInRow = (areaW / plM).ceil();
+    final total = nRows * nInRow;
+
+    final lastRowRem = areaW - (nInRow - 1) * plM;
+    final totalArea = total * plM * pwM;
+    final usefulArea = areaW * areaH;
+    final wastePercent = usefulArea > 0 ? ((totalArea - usefulArea) / usefulArea * 100) : 0.0;
+
+    final buf = StringBuffer();
+    buf.writeln('Раскрой ламината:');
+    buf.writeln('• Рядов (по ширине): $nRows');
+    buf.writeln('• Панелей в ряду (целых + подрезка): $nInRow');
+    buf.writeln('• Длина подрезки в крайнем ряду: ${(lastRowRem * 100).toStringAsFixed(1)} см');
+    buf.writeln('• Всего панелей без запаса: $total шт');
+    buf.writeln('• Площадь панелей: ${totalArea.toStringAsFixed(2)} м² (полезно ${usefulArea.toStringAsFixed(2)} м²)');
+    buf.writeln('• Отходы при укладке: ${wastePercent.toStringAsFixed(1)}%');
+    if (wastePercent > 12) {
+      buf.writeln('⚠️ Отходы высокие (>12%). Увеличьте запас в расчёте или подберите длину панели.');
+    } else if (wastePercent < 3) {
+      buf.writeln('✅ Отходы минимальны — запас 3–5% достаточно.');
+    } else {
+      buf.writeln('✅ Отходы в норме (3–12%).');
+    }
+    return buf.toString().trim();
+  }
 
   @override
   Widget build(BuildContext context) {
+    final neutralBg = adaptNeutralBg(context);
+    final neutralBorder = adaptNeutralBorder(context);
+    final blueTint = adaptTint(context, Colors.blue);
+    final blueBorder = adaptTintBorder(context, Colors.blue);
+
     return Scaffold(
       appBar: AppBar(title: const Text('Ламинат')),
       body: SingleChildScrollView(
@@ -89,18 +140,16 @@ class _LaminateScreenState extends State<LaminateScreen> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            // Помещение
-            _sec('Помещение', Icons.home_outlined),
-            _hint('Размеры комнаты'),
+            _sec(context, 'Помещение', Icons.home_outlined),
+            _hint(context, 'Размеры комнаты'),
             Row(children: [
               Expanded(child: TextField(controller: _len, decoration: const InputDecoration(labelText: 'Длина (м)'))),
               const SizedBox(width: 8),
               Expanded(child: TextField(controller: _wid, decoration: const InputDecoration(labelText: 'Ширина (м)'))),
             ]),
 
-            // Ламинат
-            _sec('Ламинат', Icons.view_agenda),
-            _hint('Размер панели и площадь упаковки — из этикетки'),
+            _sec(context, 'Ламинат', Icons.view_agenda),
+            _hint(context, 'Размер панели и площадь упаковки — из этикетки'),
             Row(children: [
               Expanded(child: TextField(controller: _pL, decoration: const InputDecoration(labelText: 'Панель: Д (мм)'))),
               const SizedBox(width: 8),
@@ -113,14 +162,12 @@ class _LaminateScreenState extends State<LaminateScreen> {
               Expanded(child: TextField(controller: _reserve, decoration: const InputDecoration(labelText: 'Запас (%)'))),
             ]),
 
-            // Подложка
-            _sec('Подложка', Icons.layers_outlined),
-            _hint('Стандартный рулон 15 м², с нахлёстом берём +5%'),
+            _sec(context, 'Подложка', Icons.layers_outlined),
+            _hint(context, 'Стандартный рулон 15 м², с нахлёстом берём +5%'),
             TextField(controller: _uRoll, decoration: const InputDecoration(labelText: 'Площадь рулона (м²)')),
 
-            // Плинтус
-            _sec('Плинтус', Icons.straighten),
-            _hint('Периметр × (1 + запас). Углы/соединители/заглушки — вручную'),
+            _sec(context, 'Плинтус', Icons.straighten),
+            _hint(context, 'Периметр × (1 + запас). Углы/соединители/заглушки — вручную'),
             Row(children: [
               Expanded(child: TextField(controller: _sLen, decoration: const InputDecoration(labelText: 'Длина планки (м)'))),
               const SizedBox(width: 8),
@@ -151,13 +198,17 @@ class _LaminateScreenState extends State<LaminateScreen> {
                 final uRoll = _p(_uRoll.text);
                 final sLen = _p(_sLen.text);
                 final sRes = _p(_sRes.text);
-                if (len <= 0 || wid <= 0) { _res = 'Проверьте размеры помещения'; _m = []; return; }
+                if (len <= 0 || wid <= 0) {
+                  _res = 'Проверьте размеры помещения';
+                  _layout = '';
+                  _m = [];
+                  return;
+                }
 
                 final area = len * wid;
                 final perimeter = 2 * (len + wid);
                 _m = [];
 
-                // Ламинат
                 String lamTxt = '';
                 if (packArea > 0) {
                   final areaRes = area * (1 + res / 100);
@@ -166,7 +217,6 @@ class _LaminateScreenState extends State<LaminateScreen> {
                   _m.add(MaterialItem(name: 'Ламинат', qty: packs, unit: 'уп'));
                 }
 
-                // Подложка
                 String undTxt = '';
                 if (uRoll > 0) {
                   final rolls = ((area * 1.05) / uRoll).ceilToDouble();
@@ -174,7 +224,6 @@ class _LaminateScreenState extends State<LaminateScreen> {
                   _m.add(MaterialItem(name: 'Подложка', qty: rolls, unit: 'рул'));
                 }
 
-                // Плинтус
                 String skTxt = '';
                 if (sLen > 0) {
                   final skTotal = perimeter * (1 + sRes / 100);
@@ -190,6 +239,8 @@ class _LaminateScreenState extends State<LaminateScreen> {
                   _m.add(MaterialItem(name: 'Крепёж плинтуса', qty: fastN, unit: 'шт'));
                 }
 
+                _layout = _layoutInfo(len, wid, _p(_pL.text), _p(_pW.text));
+
                 _res = 'Площадь: ${area.toStringAsFixed(2)} м²\n'
                     'Периметр: ${perimeter.toStringAsFixed(2)} м\n\n'
                     '$lamTxt\n'
@@ -201,7 +252,29 @@ class _LaminateScreenState extends State<LaminateScreen> {
 
             if (_res.isNotEmpty) ...[
               const SizedBox(height: 20),
-              Text(_res, style: const TextStyle(fontSize: 15, color: Colors.blue, fontWeight: FontWeight.bold)),
+              Text(
+                _res,
+                style: TextStyle(
+                  fontSize: 15,
+                  color: adaptOnTint(context, Colors.blue),
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
+              if (_layout.isNotEmpty) ...[
+                const SizedBox(height: 12),
+                Card(
+                  elevation: 0,
+                  color: neutralBg,
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(16),
+                    side: BorderSide(color: neutralBorder),
+                  ),
+                  child: Padding(
+                    padding: const EdgeInsets.all(12),
+                    child: Text(_layout, style: const TextStyle(fontSize: 12)),
+                  ),
+                ),
+              ],
               const SizedBox(height: 16),
               OutlinedButton.icon(onPressed: _save, icon: const Icon(Icons.save), label: const Text('Сохранить')),
             ],

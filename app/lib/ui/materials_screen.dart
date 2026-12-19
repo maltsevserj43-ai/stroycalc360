@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../storage.dart';
+import '../utils.dart';
 
 class MaterialsScreen extends StatefulWidget {
   const MaterialsScreen({super.key});
@@ -10,6 +11,17 @@ class MaterialsScreen extends StatefulWidget {
 class _MaterialsScreenState extends State<MaterialsScreen> {
   Map<String, double> _prices = {};
   double _markup = 0.0;
+  String _query = '';
+  String _category = 'Все';
+  late TextEditingController _markupCtrl;
+
+  static const _categories = <String, List<String>>{
+    'Все': [],
+    'Бетон и основание': ['Бетон', 'Цемент', 'Песок', 'Щебень', 'Арматура', 'Вязальная проволока', 'Геотекстиль', 'Арм. сетка', 'Доска опалубки', 'Гвозди', 'Саморезы'],
+    'Стены и ГКЛ': ['Кирпич', 'Раствор', 'ГКЛ', 'Профиль', 'Подвесы', 'Крепёж', 'Крепеж', 'Утеплитель', 'Мембрана', 'Пароизоляция'],
+    'Отделка': ['Плитка', 'Клей для плитки', 'Затирка', 'Обои', 'Клей для обоев', 'Ламинат', 'Подложка', 'Плинтус', 'Шпаклёвка', 'Грунтовка'],
+    'Кровля': ['Металлочерепица', 'Профнастил', 'Конек', 'Торцевая', 'Карнизная', 'Снегозадержатель', 'Обрешетка', 'Вентбрусок'],
+  };
 
   final Map<String, double> _standardPrices = {
     'Бетон М300': 5500.0,
@@ -53,7 +65,14 @@ class _MaterialsScreenState extends State<MaterialsScreen> {
   @override
   void initState() {
     super.initState();
+    _markupCtrl = TextEditingController();
     _loadData();
+  }
+
+  @override
+  void dispose() {
+    _markupCtrl.dispose();
+    super.dispose();
   }
 
   Future<void> _loadData() async {
@@ -62,6 +81,7 @@ class _MaterialsScreenState extends State<MaterialsScreen> {
     if (mounted) {
       setState(() {
         _markup = m;
+        _markupCtrl.text = m > 0 ? m.toStringAsFixed(1) : '0';
         if (p.isEmpty) {
           _prices = Map.from(_standardPrices);
           Storage.saveMaterialPrices(_prices);
@@ -70,6 +90,20 @@ class _MaterialsScreenState extends State<MaterialsScreen> {
         }
       });
     }
+  }
+
+  bool _matchesCategory(String name, String cat) {
+    if (cat == 'Все') return true;
+    final keys = _categories[cat] ?? [];
+    return keys.any((k) => name.toLowerCase().contains(k.toLowerCase()));
+  }
+
+  List<String> _filteredKeys() {
+    return _prices.keys.where((name) {
+      if (!_matchesCategory(name, _category)) return false;
+      if (_query.isEmpty) return true;
+      return name.toLowerCase().contains(_query.toLowerCase());
+    }).toList();
   }
 
   Future<void> _addMaterial() async {
@@ -123,8 +157,31 @@ class _MaterialsScreenState extends State<MaterialsScreen> {
     }
   }
 
+  Future<void> _removeMaterial(String mat) async {
+    final oldPrice = _prices[mat];
+    _prices.remove(mat);
+    await Storage.saveMaterialPrices(_prices);
+    if (mounted) setState(() {});
+    if (mounted && oldPrice != null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('Материал «$mat» удалён'),
+          action: SnackBarAction(
+            label: 'Вернуть',
+            onPressed: () async {
+              _prices[mat] = oldPrice;
+              await Storage.saveMaterialPrices(_prices);
+              if (mounted) setState(() {});
+            },
+          ),
+        ),
+      );
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
+    final keys = _filteredKeys();
     return Scaffold(
       appBar: AppBar(
         title: const Text('База цен и наценок'),
@@ -147,21 +204,70 @@ class _MaterialsScreenState extends State<MaterialsScreen> {
       ),
       body: Column(
         children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
+            child: TextField(
+              decoration: const InputDecoration(
+                hintText: 'Поиск материала',
+                prefixIcon: Icon(Icons.search),
+                isDense: true,
+              ),
+              onChanged: (v) => setState(() => _query = v.trim()),
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16),
+            child: SingleChildScrollView(
+              scrollDirection: Axis.horizontal,
+              child: Row(
+                children: _categories.keys.map((cat) {
+                  final selected = _category == cat;
+                  return Padding(
+                    padding: const EdgeInsets.only(right: 8),
+                    child: ChoiceChip(
+                      label: Text(
+                        cat,
+                        style: TextStyle(
+                          color: selected ? adaptOnTint(context, Colors.blue) : null,
+                        ),
+                      ),
+                      selected: selected,
+                      selectedColor: adaptTint(context, Colors.blue),
+                      onSelected: (_) => setState(() => _category = cat),
+                    ),
+                  );
+                }).toList(),
+              ),
+            ),
+          ),
           Container(
             padding: const EdgeInsets.all(16),
-            color: Colors.blue.shade50,
+            color: adaptTint(context, Colors.blue),
             child: Row(
               children: [
-                const Icon(Icons.trending_up, color: Colors.blue),
+                Icon(Icons.trending_up, color: adaptOnTint(context, Colors.blue)),
                 const SizedBox(width: 10),
-                const Text('Наценка (%):', style: TextStyle(fontWeight: FontWeight.bold)),
+                Text(
+                  'Наценка (%):',
+                  style: TextStyle(fontWeight: FontWeight.bold, color: adaptOnTint(context, Colors.blue)),
+                ),
                 const SizedBox(width: 10),
                 SizedBox(
                   width: 80,
                   child: TextField(
+                    controller: _markupCtrl,
                     keyboardType: TextInputType.number,
-                    decoration: const InputDecoration(isDense: true, border: OutlineInputBorder(), filled: true, fillColor: Colors.white),
-                    controller: TextEditingController(text: _markup.toStringAsFixed(1)),
+                    decoration: InputDecoration(
+                      isDense: true,
+                      border: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(12),
+                        borderSide: BorderSide(color: adaptTintBorder(context, Colors.blue)),
+                      ),
+                      enabledBorder: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(12),
+                        borderSide: BorderSide(color: adaptTintBorder(context, Colors.blue)),
+                      ),
+                    ),
                     onSubmitted: (v) async {
                       final val = double.tryParse(v.replaceAll(',', '.')) ?? 0.0;
                       await Storage.saveMarkup(val);
@@ -172,46 +278,53 @@ class _MaterialsScreenState extends State<MaterialsScreen> {
               ],
             ),
           ),
-          
           Expanded(
-            child: _prices.isEmpty 
-              ? const Center(child: Text('Список пуст. Нажмите + чтобы добавить.'))
-              : ListView(
-                  padding: const EdgeInsets.fromLTRB(16, 16, 16, 80),
-                  children: _prices.keys.map((mat) {
-                    final basePrice = _prices[mat] ?? 0.0;
-                    final finalPrice = basePrice * (1 + _markup / 100);
-                    return Dismissible(
-                      key: ValueKey(mat),
-                      direction: DismissDirection.endToStart,
-                      background: Container(alignment: Alignment.centerRight, padding: const EdgeInsets.only(right: 20), color: Colors.red, child: const Icon(Icons.delete, color: Colors.white)),
-                      onDismissed: (_) async {
-                        _prices.remove(mat);
-                        await Storage.saveMaterialPrices(_prices);
-                        if (mounted) setState(() {});
-                      },
-                      child: Card(
-                        elevation: 0,
-                        margin: const EdgeInsets.only(bottom: 8),
-                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12), side: BorderSide(color: Colors.grey.shade300)),
-                        child: ListTile(
-                          leading: const Icon(Icons.inventory_2, color: Colors.blue, size: 28),
-                          title: Text(mat, style: const TextStyle(fontWeight: FontWeight.bold)),
-                          subtitle: Text(
-                            _markup > 0 
-                              ? 'Закуп: ${basePrice.toStringAsFixed(0)} ₽ | Продажа: ${finalPrice.toStringAsFixed(0)} ₽' 
-                              : 'Цена: ${basePrice.toStringAsFixed(0)} ₽',
-                            style: TextStyle(color: Colors.green.shade700),
+            child: keys.isEmpty
+                ? Center(
+                    child: Text(_prices.isEmpty
+                        ? 'Список пуст. Нажмите + чтобы добавить.'
+                        : 'Ничего не найдено'),
+                  )
+                : ListView(
+                    padding: const EdgeInsets.fromLTRB(16, 16, 16, 80),
+                    children: keys.map((mat) {
+                      final basePrice = _prices[mat] ?? 0.0;
+                      final finalPrice = basePrice * (1 + _markup / 100);
+                      return Dismissible(
+                        key: ValueKey(mat),
+                        direction: DismissDirection.endToStart,
+                        background: Container(
+                          alignment: Alignment.centerRight,
+                          padding: const EdgeInsets.only(right: 20),
+                          color: Colors.red,
+                          child: const Icon(Icons.delete, color: Colors.white),
+                        ),
+                        onDismissed: (_) => _removeMaterial(mat),
+                        child: Card(
+                          elevation: 0,
+                          margin: const EdgeInsets.only(bottom: 8),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(12),
+                            side: BorderSide(color: adaptNeutralBorder(context)),
                           ),
-                          trailing: IconButton(
-                            icon: const Icon(Icons.edit, color: Colors.grey),
-                            onPressed: () => _editPrice(mat),
+                          child: ListTile(
+                            leading: Icon(Icons.inventory_2, color: adaptOnTint(context, Colors.blue), size: 28),
+                            title: Text(mat, style: const TextStyle(fontWeight: FontWeight.bold)),
+                            subtitle: Text(
+                              _markup > 0
+                                  ? 'Закуп: ${basePrice.toStringAsFixed(0)} ₽ | Продажа: ${finalPrice.toStringAsFixed(0)} ₽'
+                                  : 'Цена: ${basePrice.toStringAsFixed(0)} ₽',
+                              style: TextStyle(color: adaptGreen(context)),
+                            ),
+                            trailing: IconButton(
+                              icon: Icon(Icons.edit, color: adaptNeutralFg(context)),
+                              onPressed: () => _editPrice(mat),
+                            ),
                           ),
                         ),
-                      ),
-                    );
-                  }).toList(),
-                ),
+                      );
+                    }).toList(),
+                  ),
           ),
         ],
       ),

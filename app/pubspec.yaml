@@ -9,8 +9,6 @@ environment:
 dependencies:
   flutter:
     sdk: flutter
-  
-  # Пакеты для работы приложения
   cupertino_icons: ^1.0.8
   shared_preferences: ^2.3.2
   uuid: ^4.4.2
@@ -18,28 +16,35 @@ dependencies:
   pdf: ^3.11.1
   printing: ^5.13.2
   url_launcher: ^6.3.0
+  image_picker: ^1.1.2
+  path_provider: ^2.1.4
 
 dev_dependencies:
   flutter_test:
     sdk: flutter
   flutter_lints: ^4.0.0
-  
-  # Пакет для генерации иконок
   flutter_launcher_icons: ^0.14.4
 
 flutter:
   uses-material-design: true
-  
-  # Подключение картинок (логотип для PDF и иконка для приложения)
+
   assets:
     - assets/logo.png
+    - assets/fonts/Inter-Regular.ttf
+    - assets/fonts/Inter-Bold.ttf
 
+  fonts:
+    - family: Inter
+      fonts:
+        - asset: assets/fonts/Inter-Regular.ttf
+          weight: 400
+        - asset: assets/fonts/Inter-Bold.ttf
+          weight: 700
 
-# НАСТРОЙКИ ГЕНЕРАЦИИ ИКОНКИ
 flutter_launcher_icons:
   android: "launcher_icon"
   ios: true
-  image_path: "assets/logo.png" # <--- УКАЗЫВАЕМ ЛОГО
+  image_path: "assets/logo.png"
   adaptive_icon_background: "#FFFFFF"
   adaptive_icon_foreground: "assets/logo.png"
-  remove_alpha_ios: true # <--- И ЗДЕСЬ ТОЖЕ ЛОГО
+  remove_alpha_ios: true
