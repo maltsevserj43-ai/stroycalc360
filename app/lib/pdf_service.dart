@@ -72,6 +72,26 @@ class PdfService {
     );
   }
 
+  static pw.Widget _footerInline(pw.MemoryImage footerLogo, int page, int total) {
+    return pw.Container(
+      alignment: pw.Alignment.bottomCenter,
+      child: pw.Row(
+        mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
+        crossAxisAlignment: pw.CrossAxisAlignment.end,
+        children: [
+          pw.Row(children: [
+            pw.Image(footerLogo, width: 12, height: 12),
+            pw.SizedBox(width: 5),
+            pw.Text('Создано в приложении СтройКальк360',
+                style: const pw.TextStyle(fontSize: 9, color: PdfColors.grey700)),
+          ]),
+          pw.Text('Стр. $page из $total',
+              style: const pw.TextStyle(fontSize: 9, color: PdfColors.grey700)),
+        ],
+      ),
+    );
+  }
+
   static Map<String, Map<String, Map<String, dynamic>>> _groupMaterials(
       List<HistoryItem> history, List<Room> rooms) {
     final stagesData = <String, Map<String, Map<String, dynamic>>>{};
@@ -98,35 +118,15 @@ class PdfService {
     );
   }
 
-  /// Единые ширины столбцов:
-  /// 3 колонки → 70 / 15 / 15
-  /// 4 колонки → 55 / 15 / 15 / 15
+  /// 3 колонки → 70/15/15, 4 колонки → 55/15/15/15
   static pw.Widget _table(List<String> headers, List<List<String>> data) {
     final isThree = headers.length == 3;
     final widths = isThree
-        ? {
-            0: const pw.FlexColumnWidth(7),
-            1: const pw.FlexColumnWidth(1.5),
-            2: const pw.FlexColumnWidth(1.5),
-          }
-        : {
-            0: const pw.FlexColumnWidth(5.5),
-            1: const pw.FlexColumnWidth(1.5),
-            2: const pw.FlexColumnWidth(1.5),
-            3: const pw.FlexColumnWidth(1.5),
-          };
+        ? {0: const pw.FlexColumnWidth(7), 1: const pw.FlexColumnWidth(1.5), 2: const pw.FlexColumnWidth(1.5)}
+        : {0: const pw.FlexColumnWidth(5.5), 1: const pw.FlexColumnWidth(1.5), 2: const pw.FlexColumnWidth(1.5), 3: const pw.FlexColumnWidth(1.5)};
     final alignments = isThree
-        ? {
-            0: pw.Alignment.centerLeft,
-            1: pw.Alignment.centerRight,
-            2: pw.Alignment.centerRight,
-          }
-        : {
-            0: pw.Alignment.centerLeft,
-            1: pw.Alignment.centerRight,
-            2: pw.Alignment.centerRight,
-            3: pw.Alignment.centerRight,
-          };
+        ? {0: pw.Alignment.centerLeft, 1: pw.Alignment.centerRight, 2: pw.Alignment.centerRight}
+        : {0: pw.Alignment.centerLeft, 1: pw.Alignment.centerRight, 2: pw.Alignment.centerRight, 3: pw.Alignment.centerRight};
     return pw.TableHelper.fromTextArray(
       headers: headers,
       data: data,
@@ -174,8 +174,7 @@ class PdfService {
         pw.Expanded(child: pw.Column(crossAxisAlignment: pw.CrossAxisAlignment.start, children: [
           pw.Text('Исполнитель:', style: pw.TextStyle(fontWeight: pw.FontWeight.normal, color: PdfColors.grey700, fontSize: 10)),
           pw.SizedBox(height: 4),
-          pw.Text(company['name']!.isNotEmpty ? company['name']! : 'Не указан',
-              style: pw.TextStyle(fontSize: 14, fontWeight: pw.FontWeight.bold)),
+          pw.Text(company['name']!.isNotEmpty ? company['name']! : 'Не указан', style: pw.TextStyle(fontSize: 14, fontWeight: pw.FontWeight.bold)),
           if (company['phone']!.isNotEmpty) pw.Text('Тел: ${company['phone']}', style: const pw.TextStyle(fontSize: 10)),
           if (company['email']!.isNotEmpty) pw.Text('Email: ${company['email']}', style: const pw.TextStyle(fontSize: 10)),
         ])),
@@ -288,8 +287,7 @@ class PdfService {
             pw.Expanded(child: pw.Column(crossAxisAlignment: pw.CrossAxisAlignment.start, children: [
               pw.Text('От кого:', style: pw.TextStyle(fontWeight: pw.FontWeight.normal, color: PdfColors.grey700, fontSize: 10)),
               pw.SizedBox(height: 4),
-              pw.Text(company['name']!.isNotEmpty ? company['name']! : 'Не указан',
-                  style: pw.TextStyle(fontSize: 12, fontWeight: pw.FontWeight.bold)),
+              pw.Text(company['name']!.isNotEmpty ? company['name']! : 'Не указан', style: pw.TextStyle(fontSize: 12, fontWeight: pw.FontWeight.bold)),
               if (company['phone']!.isNotEmpty) pw.Text('Тел: ${company['phone']}', style: const pw.TextStyle(fontSize: 10)),
             ])),
             pw.Expanded(child: pw.Column(crossAxisAlignment: pw.CrossAxisAlignment.end, children: [
@@ -319,81 +317,131 @@ class PdfService {
     return pdf.save();
   }
 
-  // ================= ДОГОВОР ПОДРЯДА (расширенный, ~2 страницы) =================
+  // ================= ДОГОВОР ПОДРЯДА (2 страницы, заполненные) =================
   static Future<Uint8List> generateContractBytes(
-      Project project, String contractNumber, String contractDate, double contractSum) async {
+      Project project, String contractNumber, String contractDate, double contractSum,
+      ContractTerms terms) async {
     final pdf = pw.Document();
     final font = pw.Font.ttf(await rootBundle.load('assets/fonts/Inter-Regular.ttf'));
     final fontBold = pw.Font.ttf(await rootBundle.load('assets/fonts/Inter-Bold.ttf'));
     final footerLogo = await _loadFooterLogo();
     final company = await Storage.getCompanyProfile();
 
-    pdf.addPage(pw.MultiPage(
-      pageTheme: pw.PageTheme(pageFormat: PdfPageFormat.a4, theme: pw.ThemeData.withFont(base: font, bold: fontBold)),
-      footer: (ctx) => _footer(ctx, footerLogo),
-      build: (ctx) => [
-        pw.Center(child: pw.Text('ДОГОВОР ПОДРЯДА № $contractNumber',
-            style: pw.TextStyle(fontSize: 16, fontWeight: pw.FontWeight.bold))),
-        pw.SizedBox(height: 4),
-        pw.Row(mainAxisAlignment: pw.MainAxisAlignment.spaceBetween, children: [
-          pw.Text('г. ____________', style: const pw.TextStyle(fontSize: 10)),
-          pw.Text(contractDate, style: const pw.TextStyle(fontSize: 10)),
-        ]),
-        pw.SizedBox(height: 12),
-        pw.Text(
-          '${company['name']!.isNotEmpty ? company['name']! : '____________'} (далее — Исполнитель), с одной стороны, и ${project.clientName.isNotEmpty ? project.clientName : '____________'} (далее — Заказчик), с другой стороны, заключили настоящий Договор о нижеследующем:',
-          style: const pw.TextStyle(fontSize: 10),
-        ),
-        pw.SizedBox(height: 8),
-
-        _clause('1. ПРЕДМЕТ ДОГОВОРА', [
-          '1.1. Исполнитель обязуется выполнить работы на объекте «${project.name}» (адрес: ${project.address}), а Заказчик — принять и оплатить выполненные работы.',
-          '1.2. Перечень, объёмы и стоимость работ определяются Приложением №1 (Смета), являющимся неотъемлемой частью настоящего Договора.',
-        ]),
-        _clause('2. СТОИМОСТЬ И ПОРЯДОК РАСЧЁТОВ', [
-          '2.1. Общая стоимость работ по Договору составляет ${formatNum(contractSum)} ₽.',
-          '2.2. Порядок расчётов согласовывается сторонами (предоплата / поэтапно / по факту выполнения работ).',
-          '2.3. Оплата производится на основании актов выполненных работ (КС-2).',
-        ]),
-        _clause('3. СРОКИ ВЫПОЛНЕНИЯ РАБОТ', [
-          '3.1. Сроки выполнения работ согласовываются сторонами и могут быть указаны в Приложении №1 или отдельном графике.',
-        ]),
-        _clause('4. ПРАВА И ОБЯЗАННОСТИ СТОРОН', [
-          '4.1. Исполнитель обязан выполнить работы качественно и в согласованные сроки.',
-          '4.2. Заказчик обязан обеспечить доступ на объект, принять и оплатить выполненные работы.',
-        ]),
-        _clause('5. ПОРЯДОК СДАЧИ-ПРИЁМКИ РАБОТ', [
-          '5.1. Сдача-приёмка выполненных работ осуществляется по актам о приёмке выполненных работ (форма КС-2).',
-          '5.2. Заказчик рассматривает и подписывает акт в течение 5 (пяти) рабочих дней с момента его получения.',
-          '5.3. При наличии замечаний Заказчик направляет мотивированный отказ с перечнем недостатков. Исполнитель устраняет недостатки в течение 10 (десяти) рабочих дней.',
-          '5.4. Работы считаются принятыми после подписания акта Заказчиком.',
-        ]),
-        _clause('6. ГАРАНТИИ', [
-          '6.1. Исполнитель гарантирует качество выполненных работ в течение 12 (двенадцати) месяцев с даты подписания акта, если иной срок не согласован сторонами.',
-          '6.2. Гарантия не распространяется на недостатки, возникшие вследствие ненадлежащей эксплуатации, изменений, внесённых Заказчиком или третьими лицами, а также вследствие естественного износа.',
-          '6.3. При выявлении недостатков в течение гарантийного срока Исполнитель устраняет их в разумный срок за свой счёт.',
-        ]),
-        _clause('7. ОТВЕТСТВЕННОСТЬ СТОРОН', [
-          '7.1. Стороны несут ответственность в соответствии с законодательством РФ.',
-          '7.2. За нарушение сроков оплаты Заказчик уплачивает неустойку в размере 0,1% от суммы задолженности за каждый день просрочки, но не более 10% от стоимости работ.',
-        ]),
-        _clause('8. ФОРС-МАЖОР', [
-          '8.1. Стороны освобождаются от ответственности за неисполнение обязательств, если оно вызвано обстоятельствами непреодолимой силы.',
-          '8.2. Сторона, подвергшаяся действию таких обстоятельств, уведомляет другую сторону в разумный срок.',
-        ]),
-        _clause('9. ЗАКЛЮЧИТЕЛЬНЫЕ ПОЛОЖЕНИЯ', [
-          '9.1. Договор вступает в силу с момента подписания и действует до полного исполнения обязательств.',
-          '9.2. Изменения и дополнения оформляются письменно и подписываются обеими сторонами.',
-          '9.3. Договор составлен в двух экземплярах, по одному для каждой стороны.',
-          '9.4. Приложения: Приложение №1 — Смета.',
-        ]),
-
-        pw.SizedBox(height: 12),
-        pw.Text('10. РЕКВИЗИТЫ И ПОДПИСИ СТОРОН', style: pw.TextStyle(fontSize: 11, fontWeight: pw.FontWeight.bold)),
-        pw.SizedBox(height: 6),
-        _requisites(company, project),
-      ],
+    // ---------- СТРАНИЦА 1 ----------
+    pdf.addPage(pw.Page(
+      pageFormat: PdfPageFormat.a4,
+      theme: pw.ThemeData.withFont(base: font, bold: fontBold),
+      build: (ctx) => pw.Column(
+        crossAxisAlignment: pw.CrossAxisAlignment.start,
+        children: [
+          pw.Center(child: pw.Text('ДОГОВОР ПОДРЯДА № $contractNumber',
+              style: pw.TextStyle(fontSize: 15, fontWeight: pw.FontWeight.bold))),
+          pw.SizedBox(height: 3),
+          pw.Row(mainAxisAlignment: pw.MainAxisAlignment.spaceBetween, children: [
+            pw.Text('г. ____________', style: const pw.TextStyle(fontSize: 9)),
+            pw.Text(contractDate, style: const pw.TextStyle(fontSize: 9)),
+          ]),
+          pw.SizedBox(height: 6),
+          pw.Text(
+            '${company['name']!.isNotEmpty ? company['name']! : '____________'} (далее — Исполнитель), с одной стороны, и ${project.clientName.isNotEmpty ? project.clientName : '____________'} (далее — Заказчик), с другой стороны, заключили настоящий Договор о нижеследующем:',
+            style: const pw.TextStyle(fontSize: 8.5),
+          ),
+          pw.SizedBox(height: 5),
+          _clause('1. ПРЕДМЕТ ДОГОВОРА', [
+            '1.1. Исполнитель обязуется выполнить работы на объекте «${terms.objectName.isNotEmpty ? terms.objectName : project.name}» (адрес: ${terms.objectAddress.isNotEmpty ? terms.objectAddress : project.address}), а Заказчик — принять и оплатить выполненные работы.',
+            '1.2. Перечень, объёмы и стоимость работ определяются Приложением №1 (Смета), являющимся неотъемлемой частью настоящего Договора.',
+          ]),
+          _clause('2. СТОИМОСТЬ И ПОРЯДОК РАСЧЁТОВ', [
+            '2.1. Общая стоимость работ по Договору составляет ${formatNum(contractSum)} ₽.',
+            '2.2. ${terms.paymentTerms}',
+            '2.3. Оплата производится на основании актов выполненных работ (КС-2).',
+            '2.4. Цена работ может быть изменена только по согласованию сторон с оформлением дополнительного соглашения.',
+          ]),
+          _clause('3. СРОКИ ВЫПОЛНЕНИЯ РАБОТ', [
+            '3.1. Срок выполнения работ — ${terms.workDays} календарных дней с даты подписания настоящего Договора.',
+            '3.2. Сроки могут быть изменены сторонами в связи с производственной необходимостью с оформлением дополнительного соглашения.',
+          ]),
+          _clause('4. ПРАВА И ОБЯЗАННОСТИ СТОРОН', [
+            '4.1. Исполнитель обязан выполнить работы качественно и в согласованные сроки, собственными силами или с привлечением третьих лиц.',
+            '4.2. Заказчик обязан обеспечить доступ на объект, предоставить необходимые документы, принять и оплатить выполненные работы.',
+            '4.3. Исполнитель вправе требовать оплаты за фактически выполненные работы.',
+            '4.4. Заказчик вправе контролировать ход и качество работ.',
+          ]),
+          _clause('5. ПОРЯДОК СДАЧИ-ПРИЁМКИ РАБОТ', [
+            '5.1. Сдача-приёмка выполненных работ осуществляется по актам о приёмке выполненных работ (форма КС-2).',
+            '5.2. Заказчик рассматривает и подписывает акт в течение ${terms.actSignDays} рабочих дней с момента его получения.',
+            '5.3. При наличии замечаний Исполнитель устраняет их в течение ${terms.defectFixDays} рабочих дней.',
+            '5.4. Работы считаются принятыми после подписания акта Заказчиком.',
+          ]),
+          _clause('6. ГАРАНТИИ', [
+            '6.1. Исполнитель гарантирует качество выполненных работ в течение ${terms.warrantyMonths} месяцев с даты подписания акта.',
+            '6.2. Гарантия не распространяется на недостатки, возникшие вследствие ненадлежащей эксплуатации, изменений, внесённых Заказчиком или третьими лицами, а также естественного износа.',
+            '6.3. При выявлении недостатков в течение гарантийного срока Исполнитель устраняет их за свой счёт в разумный срок.',
+          ]),
+          _clause('7. МАТЕРИАЛЫ И ОБОРУДОВАНИЕ', [
+            '7.1. Материалы и оборудование, необходимые для выполнения работ, предоставляются Исполнителем, если иное не указано в Приложении №1.',
+            '7.2. Материалы, предоставленные Заказчиком, должны быть переданы Исполнителю по акту. Ответственность за их сохранность несёт Исполнитель.',
+            '7.3. Замена материалов на аналогичные допускается только по согласованию с Заказчиком.',
+          ]),
+          _clause('8. ДОПОЛНИТЕЛЬНЫЕ РАБОТЫ И ИЗМЕНЕНИЕ ОБЪЁМА', [
+            '8.1. Дополнительные работы выполняются на основании письменного соглашения сторон.',
+            '8.2. Стоимость дополнительных работ определяется дополнительной сметой или соглашением.',
+            '8.3. Стороны вправе изменить объём работ с оформлением дополнительного соглашения.',
+          ]),
+          pw.Spacer(),
+          _footerInline(footerLogo, 1, 2),
+        ],
+      ),
     ));
+
+    // ---------- СТРАНИЦА 2 ----------
+    pdf.addPage(pw.Page(
+      pageFormat: PdfPageFormat.a4,
+      theme: pw.ThemeData.withFont(base: font, bold: fontBold),
+      build: (ctx) => pw.Column(
+        crossAxisAlignment: pw.CrossAxisAlignment.start,
+        children: [
+          _clause('9. ОТВЕТСТВЕННОСТЬ СТОРОН', [
+            '9.1. Стороны несут ответственность в соответствии с законодательством РФ.',
+            '9.2. За нарушение сроков оплаты Заказчик уплачивает неустойку в размере ${terms.penaltyPercent}% от суммы задолженности за каждый день просрочки, но не более ${terms.penaltyMaxPercent}% от стоимости работ.',
+            '9.3. За нарушение сроков выполнения работ Исполнитель уплачивает неустойку в размере ${terms.penaltyPercent}% от стоимости работ за каждый день просрочки, но не более ${terms.penaltyMaxPercent}% от стоимости работ.',
+          ]),
+          _clause('10. ФОРС-МАЖОР', [
+            '10.1. Стороны освобождаются от ответственности за неисполнение обязательств, если оно вызвано обстоятельствами непреодолимой силы (стихийные бедствия, военные действия, акты органов власти и иные обстоятельства, не зависящие от воли сторон).',
+            '10.2. Сторона, подвергшаяся действию таких обстоятельств, уведомляет другую сторону в разумный срок с приложением подтверждающих документов.',
+            '10.3. При длительности форс-мажора более 60 дней стороны вправе расторгнуть Договор по соглашению.',
+          ]),
+          _clause('11. КОНФИДЕНЦИАЛЬНОСТЬ', [
+            '11.1. Стороны обязуются не разглашать сведения, полученные в ходе исполнения Договора, третьим лицам без согласия другой стороны.',
+            '11.2. Срок действия обязательств по конфиденциальности — в течение 3 (трёх) лет с даты подписания акта.',
+          ]),
+          _clause('12. РАЗРЕШЕНИЕ СПОРОВ', [
+            '12.1. Споры и разногласия решаются путём переговоров.',
+            '12.2. Претензионный порядок обязателен; срок ответа на претензию — 10 рабочих дней.',
+            '12.3. При недостижении согласия спор рассматривается в суде по месту нахождения Исполнителя в соответствии с законодательством РФ.',
+          ]),
+          _clause('13. РАСТОРЖЕНИЕ ДОГОВОРА', [
+            '13.1. Договор может быть расторгнут по соглашению сторон или в одностороннем порядке в случаях, предусмотренных законодательством РФ.',
+            '13.2. При расторжении Договора стороны производят взаиморасчёты за фактически выполненные работы.',
+          ]),
+          _clause('14. ЗАКЛЮЧИТЕЛЬНЫЕ ПОЛОЖЕНИЯ', [
+            '14.1. Договор вступает в силу с момента подписания и действует до полного исполнения обязательств.',
+            '14.2. Изменения и дополнения оформляются письменно и подписываются обеими сторонами.',
+            '14.3. Договор составлен в двух экземплярах, по одному для каждой стороны, имеющих равную юридическую силу.',
+            '14.4. Приложения: Приложение №1 — Смета, являющееся неотъемлемой частью Договора.',
+            '14.5. Во всём, что не предусмотрено настоящим Договором, стороны руководствуются законодательством РФ.',
+          ]),
+          pw.SizedBox(height: 14),
+          pw.Text('15. РЕКВИЗИТЫ И ПОДПИСИ СТОРОН',
+              style: pw.TextStyle(fontSize: 10.5, fontWeight: pw.FontWeight.bold)),
+          pw.SizedBox(height: 8),
+          _requisites(company, project),
+          pw.Spacer(),
+          _footerInline(footerLogo, 2, 2),
+        ],
+      ),
+    ));
+
     return pdf.save();
   }
 
@@ -564,10 +612,10 @@ class PdfService {
   // ================= ВСПОМОГАТЕЛЬНЫЕ =================
   static pw.Widget _clause(String title, List<String> lines) {
     return pw.Padding(
-      padding: const pw.EdgeInsets.only(bottom: 8),
+      padding: const pw.EdgeInsets.only(bottom: 4),
       child: pw.Column(crossAxisAlignment: pw.CrossAxisAlignment.start, children: [
-        pw.Text(title, style: pw.TextStyle(fontSize: 10, fontWeight: pw.FontWeight.bold)),
-        ...lines.map((l) => pw.Text(l, style: const pw.TextStyle(fontSize: 9))),
+        pw.Text(title, style: pw.TextStyle(fontSize: 9.5, fontWeight: pw.FontWeight.bold)),
+        ...lines.map((l) => pw.Text(l, style: const pw.TextStyle(fontSize: 8.5))),
       ]),
     );
   }
@@ -576,6 +624,7 @@ class PdfService {
     return pw.Row(crossAxisAlignment: pw.CrossAxisAlignment.start, children: [
       pw.Expanded(child: pw.Column(crossAxisAlignment: pw.CrossAxisAlignment.start, children: [
         pw.Text('ИСПОЛНИТЕЛЬ', style: pw.TextStyle(fontSize: 9, fontWeight: pw.FontWeight.bold)),
+        pw.SizedBox(height: 2),
         if (company['name']!.isNotEmpty) pw.Text(company['name']!, style: const pw.TextStyle(fontSize: 9)),
         if (company['inn']!.isNotEmpty) pw.Text('ИНН: ${company['inn']}', style: const pw.TextStyle(fontSize: 9)),
         if (company['ogrn']!.isNotEmpty) pw.Text('ОГРН(ИП): ${company['ogrn']}', style: const pw.TextStyle(fontSize: 9)),
@@ -586,12 +635,15 @@ class PdfService {
         if (company['bik']!.isNotEmpty) pw.Text('БИК: ${company['bik']}', style: const pw.TextStyle(fontSize: 9)),
         if (company['rs']!.isNotEmpty) pw.Text('Р/с: ${company['rs']}', style: const pw.TextStyle(fontSize: 9)),
         if (company['ks']!.isNotEmpty) pw.Text('К/с: ${company['ks']}', style: const pw.TextStyle(fontSize: 9)),
-        pw.SizedBox(height: 14),
-        pw.Text('_________________ / _______________', style: const pw.TextStyle(fontSize: 9)),
+        pw.SizedBox(height: 10),
+        pw.Text('Подпись: _________________', style: const pw.TextStyle(fontSize: 9)),
+        pw.SizedBox(height: 4),
+        pw.Text('Расшифровка: _____________', style: const pw.TextStyle(fontSize: 9)),
       ])),
       pw.SizedBox(width: 12),
       pw.Expanded(child: pw.Column(crossAxisAlignment: pw.CrossAxisAlignment.start, children: [
         pw.Text('ЗАКАЗЧИК', style: pw.TextStyle(fontSize: 9, fontWeight: pw.FontWeight.bold)),
+        pw.SizedBox(height: 2),
         if (project.clientName.isNotEmpty) pw.Text(project.clientName, style: const pw.TextStyle(fontSize: 9)),
         if (project.clientInn.isNotEmpty) pw.Text('ИНН: ${project.clientInn}', style: const pw.TextStyle(fontSize: 9)),
         if (project.clientPassportNumber.isNotEmpty)
@@ -604,8 +656,10 @@ class PdfService {
           pw.Text('Адрес: ${project.clientRegistrationAddress}', style: const pw.TextStyle(fontSize: 9)),
         if (project.phone.isNotEmpty) pw.Text('Тел: ${project.phone}', style: const pw.TextStyle(fontSize: 9)),
         if (project.clientEmail.isNotEmpty) pw.Text('Email: ${project.clientEmail}', style: const pw.TextStyle(fontSize: 9)),
-        pw.SizedBox(height: 14),
-        pw.Text('_________________ / _______________', style: const pw.TextStyle(fontSize: 9)),
+        pw.SizedBox(height: 10),
+        pw.Text('Подпись: _________________', style: const pw.TextStyle(fontSize: 9)),
+        pw.SizedBox(height: 4),
+        pw.Text('Расшифровка: _____________', style: const pw.TextStyle(fontSize: 9)),
       ])),
     ]);
   }

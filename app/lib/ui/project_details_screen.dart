@@ -207,6 +207,8 @@ class _ProjectDetailsScreenState extends State<ProjectDetailsScreen> {
       sum = mat + wrk + delivery;
     }
 
+    final terms = await Storage.getContractTerms(_currentProject.id);
+
     final numberCtrl = TextEditingController(
         text: _currentProject.contractNumber.isNotEmpty
             ? _currentProject.contractNumber
@@ -215,6 +217,15 @@ class _ProjectDetailsScreenState extends State<ProjectDetailsScreen> {
         text: _currentProject.contractDate.isNotEmpty
             ? _currentProject.contractDate
             : _fmtDate(DateTime.now()));
+    final objectNameCtrl = TextEditingController(text: terms.objectName);
+    final objectAddressCtrl = TextEditingController(text: terms.objectAddress);
+    final workDaysCtrl = TextEditingController(text: terms.workDays.toString());
+    final warrantyCtrl = TextEditingController(text: terms.warrantyMonths.toString());
+    final penaltyCtrl = TextEditingController(text: terms.penaltyPercent.toString());
+    final penaltyMaxCtrl = TextEditingController(text: terms.penaltyMaxPercent.toString());
+    final actSignCtrl = TextEditingController(text: terms.actSignDays.toString());
+    final defectFixCtrl = TextEditingController(text: terms.defectFixDays.toString());
+    final paymentCtrl = TextEditingController(text: terms.paymentTerms);
 
     if (!mounted) return;
     final ok = await showDialog<bool>(
@@ -226,14 +237,39 @@ class _ProjectDetailsScreenState extends State<ProjectDetailsScreen> {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              TextField(controller: numberCtrl, decoration: const InputDecoration(labelText: 'Номер договора')),
+              TextField(controller: numberCtrl, decoration: const InputDecoration(labelText: 'Номер договора', isDense: true)),
               const SizedBox(height: 8),
-              TextField(controller: dateCtrl, decoration: const InputDecoration(labelText: 'Дата договора')),
+              TextField(controller: dateCtrl, decoration: const InputDecoration(labelText: 'Дата договора', isDense: true)),
               const SizedBox(height: 12),
               Text('Сумма по договору: ${formatNum(sum)} ₽', style: const TextStyle(fontWeight: FontWeight.bold)),
-              const SizedBox(height: 4),
-              Text('Сумма берётся из последней сохранённой сметы (или из текущих расчётов).',
-                  style: TextStyle(fontSize: 11, color: adaptSecondaryText(c))),
+              const SizedBox(height: 12),
+              const Text('Объект', style: TextStyle(fontWeight: FontWeight.w600)),
+              const SizedBox(height: 6),
+              TextField(controller: objectNameCtrl, decoration: const InputDecoration(labelText: 'Наименование объекта', isDense: true)),
+              const SizedBox(height: 8),
+              TextField(controller: objectAddressCtrl, decoration: const InputDecoration(labelText: 'Адрес объекта', isDense: true)),
+              const SizedBox(height: 12),
+              const Text('Существенные условия', style: TextStyle(fontWeight: FontWeight.w600)),
+              const SizedBox(height: 6),
+              Row(children: [
+                Expanded(child: TextField(controller: workDaysCtrl, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Срок работ, дней', isDense: true))),
+                const SizedBox(width: 8),
+                Expanded(child: TextField(controller: warrantyCtrl, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Гарантия, мес.', isDense: true))),
+              ]),
+              const SizedBox(height: 8),
+              Row(children: [
+                Expanded(child: TextField(controller: actSignCtrl, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Подписание акта, раб. дн.', isDense: true))),
+                const SizedBox(width: 8),
+                Expanded(child: TextField(controller: defectFixCtrl, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Устранение замечаний, раб. дн.', isDense: true))),
+              ]),
+              const SizedBox(height: 8),
+              Row(children: [
+                Expanded(child: TextField(controller: penaltyCtrl, keyboardType: const TextInputType.numberWithOptions(decimal: true), decoration: const InputDecoration(labelText: 'Неустойка, %/день', isDense: true))),
+                const SizedBox(width: 8),
+                Expanded(child: TextField(controller: penaltyMaxCtrl, keyboardType: const TextInputType.numberWithOptions(decimal: true), decoration: const InputDecoration(labelText: 'Макс. неустойка, %', isDense: true))),
+              ]),
+              const SizedBox(height: 8),
+              TextField(controller: paymentCtrl, maxLines: 3, decoration: const InputDecoration(labelText: 'Порядок расчётов', isDense: true)),
             ],
           ),
         ),
@@ -245,6 +281,20 @@ class _ProjectDetailsScreenState extends State<ProjectDetailsScreen> {
     );
     if (ok != true) return;
 
+    final updatedTerms = ContractTerms(
+      projectId: _currentProject.id,
+      objectName: objectNameCtrl.text.trim(),
+      objectAddress: objectAddressCtrl.text.trim(),
+      workDays: int.tryParse(workDaysCtrl.text) ?? 30,
+      warrantyMonths: int.tryParse(warrantyCtrl.text) ?? 12,
+      penaltyPercent: double.tryParse(penaltyCtrl.text.replaceAll(',', '.')) ?? 0.1,
+      penaltyMaxPercent: double.tryParse(penaltyMaxCtrl.text.replaceAll(',', '.')) ?? 10,
+      actSignDays: int.tryParse(actSignCtrl.text) ?? 5,
+      defectFixDays: int.tryParse(defectFixCtrl.text) ?? 10,
+      paymentTerms: paymentCtrl.text.trim(),
+    );
+    await Storage.saveContractTerms(updatedTerms);
+
     final updated = _currentProject.copyWith(
       contractNumber: numberCtrl.text.trim(),
       contractDate: dateCtrl.text.trim(),
@@ -253,7 +303,8 @@ class _ProjectDetailsScreenState extends State<ProjectDetailsScreen> {
     if (mounted) setState(() => _currentProject = updated);
 
     try {
-      final bytes = await PdfService.generateContractBytes(updated, numberCtrl.text.trim(), dateCtrl.text.trim(), sum);
+      final bytes = await PdfService.generateContractBytes(
+        updated, numberCtrl.text.trim(), dateCtrl.text.trim(), sum, updatedTerms);
       if (mounted) {
         Navigator.push(
           context,
@@ -527,7 +578,6 @@ class _ProjectDetailsScreenState extends State<ProjectDetailsScreen> {
             padding: const EdgeInsets.symmetric(horizontal: 16.0),
             child: Column(
               children: [
-                // Договор + Смета-приложение
                 Row(children: [
                   Expanded(
                     child: OutlinedButton.icon(
@@ -546,7 +596,6 @@ class _ProjectDetailsScreenState extends State<ProjectDetailsScreen> {
                   ),
                 ]),
                 const SizedBox(height: 8),
-                // Акты + Поставки
                 Row(children: [
                   Expanded(
                     child: OutlinedButton.icon(
@@ -565,7 +614,6 @@ class _ProjectDetailsScreenState extends State<ProjectDetailsScreen> {
                   ),
                 ]),
                 const SizedBox(height: 8),
-                // Поступления
                 Row(children: [
                   Expanded(
                     child: OutlinedButton.icon(

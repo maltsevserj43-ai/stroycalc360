@@ -6,7 +6,7 @@ class Project {
   final String clientName;
   final String address;
   final String phone;
-  final String status; // 'new' | 'inProgress' | 'done' | 'archived'
+  final String status;
   final String? coverPhotoPath;
 
   final String clientInn;
@@ -359,38 +359,28 @@ class WorkAct {
       );
 }
 
-// --- ПОСТАВКИ ПО ОБЪЕКТУ ---
+// --- ПОСТАВКИ ---
 
 class SupplyItem {
   final String id;
   final String projectId;
   final String materialName;
   final String unit;
-  final double need;      // из сметы
-  final double ordered;   // заказано
-  final double delivered; // доставлено
-  final String? deliveryDate; // опционально: план. дата поставки "дд.мм.гггг"
+  final double need;
+  final double ordered;
+  final double delivered;
+  final String? deliveryDate;
 
   SupplyItem({
-    required this.id,
-    required this.projectId,
-    required this.materialName,
-    required this.unit,
-    required this.need,
-    this.ordered = 0,
-    this.delivered = 0,
-    this.deliveryDate,
+    required this.id, required this.projectId, required this.materialName,
+    required this.unit, required this.need,
+    this.ordered = 0, this.delivered = 0, this.deliveryDate,
   });
 
   Map<String, dynamic> toJson() => {
-        'id': id,
-        'projectId': projectId,
-        'materialName': materialName,
-        'unit': unit,
-        'need': need,
-        'ordered': ordered,
-        'delivered': delivered,
-        'deliveryDate': deliveryDate,
+        'id': id, 'projectId': projectId, 'materialName': materialName,
+        'unit': unit, 'need': need, 'ordered': ordered,
+        'delivered': delivered, 'deliveryDate': deliveryDate,
       };
 
   factory SupplyItem.fromJson(Map<String, dynamic> json) => SupplyItem(
@@ -405,17 +395,11 @@ class SupplyItem {
       );
 
   SupplyItem copyWith({
-    double? need,
-    double? ordered,
-    double? delivered,
-    String? deliveryDate,
-    bool clearDate = false,
+    double? need, double? ordered, double? delivered,
+    String? deliveryDate, bool clearDate = false,
   }) =>
       SupplyItem(
-        id: id,
-        projectId: projectId,
-        materialName: materialName,
-        unit: unit,
+        id: id, projectId: projectId, materialName: materialName, unit: unit,
         need: need ?? this.need,
         ordered: ordered ?? this.ordered,
         delivered: delivered ?? this.delivered,
@@ -424,30 +408,23 @@ class SupplyItem {
 
   double get remaining => need - delivered;
   bool get isDelivered => delivered >= need && need > 0;
-  bool get isInTransit =>
-      !isDelivered && delivered < need && (ordered + delivered) >= need;
+  bool get isInTransit => !isDelivered && delivered < need && (ordered + delivered) >= need;
 }
 
-// --- ПОСТУПЛЕНИЯ ОТ ЗАКАЗЧИКА ---
+// --- ПОСТУПЛЕНИЯ ---
 
 class ClientPayment {
   final String id;
   final String projectId;
   final double amount;
-  final String? date; // опционально
+  final String? date;
 
   ClientPayment({
-    required this.id,
-    required this.projectId,
-    required this.amount,
-    this.date,
+    required this.id, required this.projectId, required this.amount, this.date,
   });
 
   Map<String, dynamic> toJson() => {
-        'id': id,
-        'projectId': projectId,
-        'amount': amount,
-        'date': date,
+        'id': id, 'projectId': projectId, 'amount': amount, 'date': date,
       };
 
   factory ClientPayment.fromJson(Map<String, dynamic> json) => ClientPayment(
@@ -455,5 +432,55 @@ class ClientPayment {
         projectId: json['projectId'] ?? '',
         amount: (json['amount'] as num?)?.toDouble() ?? 0.0,
         date: json['date'] as String?,
+      );
+}
+
+// --- УСЛОВИЯ ДОГОВОРА ---
+
+class ContractTerms {
+  final String projectId;
+  final String objectName;
+  final String objectAddress;
+  final int workDays;
+  final int warrantyMonths;
+  final double penaltyPercent;
+  final double penaltyMaxPercent;
+  final int actSignDays;
+  final int defectFixDays;
+  final String paymentTerms;
+
+  ContractTerms({
+    required this.projectId,
+    this.objectName = '',
+    this.objectAddress = '',
+    this.workDays = 30,
+    this.warrantyMonths = 12,
+    this.penaltyPercent = 0.1,
+    this.penaltyMaxPercent = 10,
+    this.actSignDays = 5,
+    this.defectFixDays = 10,
+    this.paymentTerms = 'Порядок расчётов согласовывается сторонами (предоплата / поэтапно / по факту выполнения работ).',
+  });
+
+  Map<String, dynamic> toJson() => {
+        'projectId': projectId, 'objectName': objectName,
+        'objectAddress': objectAddress, 'workDays': workDays,
+        'warrantyMonths': warrantyMonths, 'penaltyPercent': penaltyPercent,
+        'penaltyMaxPercent': penaltyMaxPercent, 'actSignDays': actSignDays,
+        'defectFixDays': defectFixDays, 'paymentTerms': paymentTerms,
+      };
+
+  factory ContractTerms.fromJson(Map<String, dynamic> json) => ContractTerms(
+        projectId: json['projectId'] ?? '',
+        objectName: json['objectName'] ?? '',
+        objectAddress: json['objectAddress'] ?? '',
+        workDays: (json['workDays'] as num?)?.toInt() ?? 30,
+        warrantyMonths: (json['warrantyMonths'] as num?)?.toInt() ?? 12,
+        penaltyPercent: (json['penaltyPercent'] as num?)?.toDouble() ?? 0.1,
+        penaltyMaxPercent: (json['penaltyMaxPercent'] as num?)?.toDouble() ?? 10,
+        actSignDays: (json['actSignDays'] as num?)?.toInt() ?? 5,
+        defectFixDays: (json['defectFixDays'] as num?)?.toInt() ?? 10,
+        paymentTerms: json['paymentTerms'] ??
+            'Порядок расчётов согласовывается сторонами (предоплата / поэтапно / по факту выполнения работ).',
       );
 }
