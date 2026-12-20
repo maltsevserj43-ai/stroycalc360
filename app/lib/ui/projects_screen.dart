@@ -9,6 +9,7 @@ import '../storage.dart';
 import '../utils.dart';
 import 'project_details_screen.dart';
 import 'templates_screen.dart';
+import 'supply_calendar_screen.dart';
 
 class ProjectsScreen extends StatefulWidget {
   final VoidCallback onUpdate;
@@ -19,6 +20,7 @@ class ProjectsScreen extends StatefulWidget {
 
 class _ProjectsScreenState extends State<ProjectsScreen> {
   List<Project> _projects = [];
+  Map<String, _SupplyStatus> _supplyStatus = {};
   String _query = '';
   String _statusFilter = 'all';
 
@@ -44,8 +46,22 @@ class _ProjectsScreenState extends State<ProjectsScreen> {
 
   Future<void> _loadData() async {
     final p = await Storage.getProjects();
+    final status = <String, _SupplyStatus>{};
+    for (var pr in p) {
+      final items = await Storage.getSupplies(pr.id);
+      final needItems = items.where((s) => s.need > 0).toList();
+      if (needItems.isEmpty) continue;
+      final done = needItems.where((s) => s.isDelivered).length;
+      final problem = needItems.any((s) =>
+          !s.isDelivered &&
+          ((s.ordered == 0) || (s.ordered > 0 && (s.ordered + s.delivered) < s.need)));
+      status[pr.id] = _SupplyStatus(total: needItems.length, done: done, hasProblem: problem);
+    }
     if (mounted) {
-      setState(() => _projects = p);
+      setState(() {
+        _projects = p;
+        _supplyStatus = status;
+      });
       widget.onUpdate();
     }
   }
@@ -112,33 +128,18 @@ class _ProjectsScreenState extends State<ProjectsScreen> {
                     },
                   ),
                 const SizedBox(height: 10),
-                TextField(
-                  controller: name,
-                  decoration: const InputDecoration(labelText: 'Название'),
-                ),
+                TextField(controller: name, decoration: const InputDecoration(labelText: 'Название')),
                 const SizedBox(height: 10),
-                TextField(
-                  controller: client,
-                  decoration: const InputDecoration(labelText: 'Заказчик'),
-                ),
+                TextField(controller: client, decoration: const InputDecoration(labelText: 'Заказчик')),
                 const SizedBox(height: 10),
-                TextField(
-                  controller: address,
-                  decoration: const InputDecoration(labelText: 'Адрес'),
-                ),
+                TextField(controller: address, decoration: const InputDecoration(labelText: 'Адрес')),
                 const SizedBox(height: 10),
-                TextField(
-                  controller: phone,
-                  decoration: const InputDecoration(labelText: 'Телефон заказчика'),
-                ),
+                TextField(controller: phone, decoration: const InputDecoration(labelText: 'Телефон заказчика')),
               ],
             ),
           ),
           actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(dialogCtx),
-              child: const Text('Отмена'),
-            ),
+            TextButton(onPressed: () => Navigator.pop(dialogCtx), child: const Text('Отмена')),
             ElevatedButton(
               style: ElevatedButton.styleFrom(backgroundColor: Colors.blue, foregroundColor: Colors.white),
               onPressed: () async {
@@ -180,7 +181,19 @@ class _ProjectsScreenState extends State<ProjectsScreen> {
         children: _statuses.entries
             .map((e) => SimpleDialogOption(
                   onPressed: () => Navigator.pop(c, e.key),
-                  child: Text(e.value),
+                  child: Row(
+                    children: [
+                      Icon(
+                        project.status == e.key ? Icons.radio_button_checked : Icons.radio_button_off,
+                        size: 20,
+                        color: project.status == e.key
+                            ? adaptOnTint(c, _statusColors[e.key] ?? Colors.grey)
+                            : adaptNeutralFg(c),
+                      ),
+                      const SizedBox(width: 8),
+                      Text(e.value),
+                    ],
+                  ),
                 ))
             .toList(),
       ),
@@ -237,9 +250,22 @@ class _ProjectsScreenState extends State<ProjectsScreen> {
                   MaterialPageRoute(builder: (_) => const TemplatesScreen()),
                 );
                 _loadData();
+              } else if (v == 'supply_calendar') {
+                await Navigator.of(context).push(
+                  MaterialPageRoute(builder: (_) => const SupplyCalendarScreen()),
+                );
+                _loadData();
               }
             },
             itemBuilder: (c) => const [
+              PopupMenuItem(
+                value: 'supply_calendar',
+                child: ListTile(
+                  leading: Icon(Icons.calendar_month_outlined),
+                  title: Text('Календарь поставок'),
+                  contentPadding: EdgeInsets.zero,
+                ),
+              ),
               PopupMenuItem(
                 value: 'templates',
                 child: ListTile(
@@ -271,17 +297,25 @@ class _ProjectsScreenState extends State<ProjectsScreen> {
           ),
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 16),
-            child: SingleChildScrollView(
-              scrollDirection: Axis.horizontal,
-              child: Row(
-                children: [
-                  _filterChip(context, 'all', 'Все'),
-                  _filterChip(context, 'new', 'Новый'),
-                  _filterChip(context, 'inProgress', 'В работе'),
-                  _filterChip(context, 'done', 'Сдан'),
-                  _filterChip(context, 'archived', 'Архив'),
-                ],
-              ),
+            child: Row(
+              children: [
+                const Text('Фильтр:', style: TextStyle(fontWeight: FontWeight.w600)),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: SingleChildScrollView(
+                    scrollDirection: Axis.horizontal,
+                    child: Row(
+                      children: [
+                        _filterChip(context, 'all', 'Все'),
+                        _filterChip(context, 'new', 'Новый'),
+                        _filterChip(context, 'inProgress', 'В работе'),
+                        _filterChip(context, 'done', 'Сдан'),
+                        _filterChip(context, 'archived', 'Архив'),
+                      ],
+                    ),
+                  ),
+                ),
+              ],
             ),
           ),
           const SizedBox(height: 8),
@@ -298,6 +332,8 @@ class _ProjectsScreenState extends State<ProjectsScreen> {
                     itemBuilder: (context, index) {
                       final project = filtered[index];
                       final statusColor = _statusColors[project.status] ?? Colors.grey;
+                      final statusFg = adaptOnTint(context, statusColor);
+                      final supStatus = _supplyStatus[project.id];
                       return Dismissible(
                         key: ValueKey(project.id),
                         direction: DismissDirection.endToStart,
@@ -314,14 +350,8 @@ class _ProjectsScreenState extends State<ProjectsScreen> {
                                   title: const Text('Удалить объект?'),
                                   content: Text('Проект «${project.name}» и все его расчеты будут удалены.'),
                                   actions: [
-                                    TextButton(
-                                      onPressed: () => Navigator.pop(c, false),
-                                      child: const Text('Отмена'),
-                                    ),
-                                    TextButton(
-                                      onPressed: () => Navigator.pop(c, true),
-                                      child: const Text('Удалить', style: TextStyle(color: Colors.red)),
-                                    ),
+                                    TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('Отмена')),
+                                    TextButton(onPressed: () => Navigator.pop(c, true), child: const Text('Удалить', style: TextStyle(color: Colors.red))),
                                   ],
                                 ),
                               ) ??
@@ -379,24 +409,32 @@ class _ProjectsScreenState extends State<ProjectsScreen> {
                                             Expanded(
                                               child: Text(
                                                 project.name,
-                                                style: const TextStyle(
-                                                    fontSize: 18, fontWeight: FontWeight.bold),
+                                                style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
                                                 overflow: TextOverflow.ellipsis,
                                               ),
                                             ),
-                                            Container(
-                                              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-                                              decoration: BoxDecoration(
-                                                color: adaptTint(context, statusColor),
+                                            Tooltip(
+                                              message: 'Нажмите, чтобы изменить статус',
+                                              child: InkWell(
                                                 borderRadius: BorderRadius.circular(8),
-                                                border: Border.all(color: adaptTintBorder(context, statusColor)),
-                                              ),
-                                              child: Text(
-                                                _statuses[project.status] ?? 'Новый',
-                                                style: TextStyle(
-                                                  fontSize: 11,
-                                                  color: adaptOnTint(context, statusColor),
-                                                  fontWeight: FontWeight.bold,
+                                                onTap: () => _changeStatus(project),
+                                                child: Container(
+                                                  padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                                                  decoration: BoxDecoration(
+                                                    color: adaptTint(context, statusColor),
+                                                    borderRadius: BorderRadius.circular(8),
+                                                    border: Border.all(color: adaptTintBorder(context, statusColor)),
+                                                  ),
+                                                  child: Row(
+                                                    mainAxisSize: MainAxisSize.min,
+                                                    children: [
+                                                      Text(
+                                                        _statuses[project.status] ?? 'Новый',
+                                                        style: TextStyle(fontSize: 11, color: statusFg, fontWeight: FontWeight.bold),
+                                                      ),
+                                                      Icon(Icons.arrow_drop_down, size: 16, color: statusFg),
+                                                    ],
+                                                  ),
                                                 ),
                                               ),
                                             ),
@@ -407,6 +445,10 @@ class _ProjectsScreenState extends State<ProjectsScreen> {
                                           project.address,
                                           style: TextStyle(color: secondary, fontSize: 14),
                                         ),
+                                        if (supStatus != null) ...[
+                                          const SizedBox(height: 6),
+                                          _supplyBadge(context, supStatus),
+                                        ],
                                       ],
                                     ),
                                   ),
@@ -434,19 +476,46 @@ class _ProjectsScreenState extends State<ProjectsScreen> {
     );
   }
 
+  Widget _supplyBadge(BuildContext context, _SupplyStatus s) {
+    final allDone = s.done >= s.total;
+    final color = allDone ? Colors.green : (s.hasProblem ? Colors.orange : Colors.blue);
+    final fg = adaptOnTint(context, color);
+    final label = allDone
+        ? 'Поставки: всё доставлено'
+        : 'Поставки: ${s.done}/${s.total} доставлено';
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+      decoration: BoxDecoration(
+        color: adaptTint(context, color),
+        borderRadius: BorderRadius.circular(8),
+        border: Border.all(color: adaptTintBorder(context, color)),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(allDone ? Icons.local_shipping : Icons.local_shipping_outlined,
+              size: 14, color: fg),
+          const SizedBox(width: 4),
+          Text(label, style: TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: fg)),
+        ],
+      ),
+    );
+  }
+
   Widget _filterChip(BuildContext context, String value, String label) {
     final selected = _statusFilter == value;
     return Padding(
       padding: const EdgeInsets.only(right: 8),
-      child: ChoiceChip(
-        label: Text(
-          label,
-          style: TextStyle(
-            color: selected ? adaptOnTint(context, Colors.blue) : null,
-          ),
-        ),
+      child: FilterChip(
+        label: Text(label),
         selected: selected,
+        showCheckmark: true,
         selectedColor: adaptTint(context, Colors.blue),
+        checkmarkColor: adaptOnTint(context, Colors.blue),
+        labelStyle: TextStyle(
+          color: selected ? adaptOnTint(context, Colors.blue) : null,
+          fontWeight: selected ? FontWeight.bold : FontWeight.normal,
+        ),
         side: BorderSide(
           color: selected ? adaptTintBorder(context, Colors.blue) : adaptNeutralBorder(context),
         ),
@@ -454,4 +523,11 @@ class _ProjectsScreenState extends State<ProjectsScreen> {
       ),
     );
   }
+}
+
+class _SupplyStatus {
+  final int total;
+  final int done;
+  final bool hasProblem;
+  _SupplyStatus({required this.total, required this.done, required this.hasProblem});
 }

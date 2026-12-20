@@ -12,6 +12,8 @@ import 'calculator_selector.dart';
 import 'room_details_screen.dart';
 import 'summary_screen.dart';
 import 'acts_screen.dart';
+import 'supplies_screen.dart';
+import 'payments_screen.dart';
 
 class ProjectDetailsScreen extends StatefulWidget {
   final Project project;
@@ -94,7 +96,11 @@ class _ProjectDetailsScreenState extends State<ProjectDetailsScreen> {
               const SizedBox(height: 8),
               TextField(controller: phone, decoration: const InputDecoration(labelText: 'Телефон')),
               const SizedBox(height: 12),
-              const Align(alignment: Alignment.centerLeft, child: Text('Реквизиты заказчика (для договора/акта)', style: TextStyle(fontWeight: FontWeight.w600))),
+              const Align(
+                alignment: Alignment.centerLeft,
+                child: Text('Реквизиты заказчика (для договора/акта)',
+                    style: TextStyle(fontWeight: FontWeight.w600)),
+              ),
               const SizedBox(height: 8),
               TextField(controller: clientInn, decoration: const InputDecoration(labelText: 'ИНН заказчика')),
               const SizedBox(height: 8),
@@ -174,13 +180,6 @@ class _ProjectDetailsScreenState extends State<ProjectDetailsScreen> {
     }
   }
 
-  Future<double> _contractSum() async {
-    final saved = await Storage.getSavedEstimates(_currentProject.id);
-    if (saved.isEmpty) return 0;
-    saved.sort((a, b) => b.version.compareTo(a.version));
-    return saved.first.totalAmount;
-  }
-
   Future<void> _createContract() async {
     if (!_isPro) { await _requirePro(); return; }
     final saved = await Storage.getSavedEstimates(_currentProject.id);
@@ -189,7 +188,6 @@ class _ProjectDetailsScreenState extends State<ProjectDetailsScreen> {
       saved.sort((a, b) => b.version.compareTo(a.version));
       sum = saved.first.totalAmount;
     } else {
-      // если сметы ещё нет — считаем по текущим данным
       final history = await Storage.getAllHistoryForProject(_currentProject.id);
       final prices = await Storage.getMaterialPrices();
       final markup = await Storage.getMarkup();
@@ -260,7 +258,10 @@ class _ProjectDetailsScreenState extends State<ProjectDetailsScreen> {
         Navigator.push(
           context,
           MaterialPageRoute(
-            builder: (_) => PdfPreviewScreen(bytes: bytes, filename: 'Договор_${numberCtrl.text.trim().replaceAll(RegExp(r"[^\w\s]+"), '')}.pdf'),
+            builder: (_) => PdfPreviewScreen(
+              bytes: bytes,
+              filename: 'Договор_${numberCtrl.text.trim().replaceAll(RegExp(r"[^\w\s]+"), '')}.pdf',
+            ),
           ),
         );
       }
@@ -312,6 +313,24 @@ class _ProjectDetailsScreenState extends State<ProjectDetailsScreen> {
     await Navigator.push(
       context,
       MaterialPageRoute(builder: (_) => ActsScreen(project: _currentProject)),
+    );
+    _load();
+  }
+
+  Future<void> _openSupplies() async {
+    if (!_isPro) { await _requirePro(); return; }
+    await Navigator.push(
+      context,
+      MaterialPageRoute(builder: (_) => SuppliesScreen(project: _currentProject)),
+    );
+    _load();
+  }
+
+  Future<void> _openPayments() async {
+    if (!_isPro) { await _requirePro(); return; }
+    await Navigator.push(
+      context,
+      MaterialPageRoute(builder: (_) => PaymentsScreen(project: _currentProject)),
     );
     _load();
   }
@@ -410,6 +429,8 @@ class _ProjectDetailsScreenState extends State<ProjectDetailsScreen> {
                 case 'contract': await _createContract(); break;
                 case 'appendix': await _createAppendix(); break;
                 case 'acts': await _openActs(); break;
+                case 'supplies': await _openSupplies(); break;
+                case 'payments': await _openPayments(); break;
                 case 'map': await _openMap(); break;
                 case 'template': await _saveAsTemplate(); break;
               }
@@ -418,6 +439,8 @@ class _ProjectDetailsScreenState extends State<ProjectDetailsScreen> {
               PopupMenuItem(value: 'contract', child: Text('Договор подряда')),
               PopupMenuItem(value: 'appendix', child: Text('Приложение №1 (смета)')),
               PopupMenuItem(value: 'acts', child: Text('Акты выполненных работ (КС-2)')),
+              PopupMenuItem(value: 'supplies', child: Text('Поставки по объекту')),
+              PopupMenuItem(value: 'payments', child: Text('Поступления от заказчика')),
               PopupMenuDivider(),
               PopupMenuItem(value: 'map', child: Text('Показать на карте')),
               PopupMenuItem(value: 'template', child: Text('Сохранить как шаблон')),
@@ -502,23 +525,45 @@ class _ProjectDetailsScreenState extends State<ProjectDetailsScreen> {
           const SizedBox(height: 12),
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 16.0),
-            child: Row(children: [
-              Expanded(
-                child: OutlinedButton.icon(
-                  onPressed: _openActs,
-                  icon: const Icon(Icons.assignment_turned_in_outlined),
-                  label: const Text('Акты КС-2'),
-                ),
-              ),
-              const SizedBox(width: 8),
-              Expanded(
-                child: OutlinedButton.icon(
-                  onPressed: _createAppendix,
-                  icon: const Icon(Icons.attach_file),
-                  label: const Text('Смета-приложение'),
-                ),
-              ),
-            ]),
+            child: Column(
+              children: [
+                Row(children: [
+                  Expanded(
+                    child: OutlinedButton.icon(
+                      onPressed: _openActs,
+                      icon: const Icon(Icons.assignment_turned_in_outlined),
+                      label: const Text('Акты КС-2'),
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: OutlinedButton.icon(
+                      onPressed: _createAppendix,
+                      icon: const Icon(Icons.attach_file),
+                      label: const Text('Смета-приложение'),
+                    ),
+                  ),
+                ]),
+                const SizedBox(height: 8),
+                Row(children: [
+                  Expanded(
+                    child: OutlinedButton.icon(
+                      onPressed: _openSupplies,
+                      icon: const Icon(Icons.local_shipping_outlined),
+                      label: const Text('Поставки'),
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: OutlinedButton.icon(
+                      onPressed: _openPayments,
+                      icon: const Icon(Icons.payments_outlined),
+                      label: const Text('Поступления'),
+                    ),
+                  ),
+                ]),
+              ],
+            ),
           ),
 
           const SizedBox(height: 16),

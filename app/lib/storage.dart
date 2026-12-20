@@ -9,6 +9,8 @@ class Storage {
   static const _historyKey = 'history';
   static const _templatesKey = 'project_templates';
   static const _actsKey = 'work_acts';
+  static const _suppliesKey = 'supplies';
+  static const _paymentsKey = 'client_payments';
 
   // --- ПРОЕКТЫ ---
   static Future<List<Project>> getProjects() async {
@@ -61,11 +63,24 @@ class Storage {
     await prefs.remove('project_works_$projectId');
     await prefs.remove('delivery_cost_$projectId');
     await prefs.remove('saved_estimates_$projectId');
+
     final actsJson = prefs.getString(_actsKey);
     if (actsJson != null) {
       List acts = jsonDecode(actsJson);
       acts.removeWhere((a) => a['projectId'] == projectId);
       await prefs.setString(_actsKey, jsonEncode(acts));
+    }
+    final supJson = prefs.getString(_suppliesKey);
+    if (supJson != null) {
+      List sup = jsonDecode(supJson);
+      sup.removeWhere((s) => s['projectId'] == projectId);
+      await prefs.setString(_suppliesKey, jsonEncode(sup));
+    }
+    final payJson = prefs.getString(_paymentsKey);
+    if (payJson != null) {
+      List pay = jsonDecode(payJson);
+      pay.removeWhere((p) => p['projectId'] == projectId);
+      await prefs.setString(_paymentsKey, jsonEncode(pay));
     }
   }
 
@@ -196,7 +211,7 @@ class Storage {
     return DateTime.now().difference(date).inDays;
   }
 
-  // --- КОМПАНИЯ (расширенные реквизиты) ---
+  // --- КОМПАНИЯ ---
   static Future<Map<String, String>> getCompanyProfile() async {
     final prefs = await SharedPreferences.getInstance();
     return {
@@ -368,7 +383,6 @@ class Storage {
   }
 
   static Future<String> nextContractNumber(String projectId) async {
-    final prefs = await SharedPreferences.getInstance();
     final year = DateTime.now().year;
     int maxNum = 0;
     final reg = RegExp(r'^Д-(\d+)/');
@@ -404,6 +418,122 @@ class Storage {
     List list = jsonDecode(jsonStr);
     list.removeWhere((a) => a['id'] == actId);
     await prefs.setString(_actsKey, jsonEncode(list));
+  }
+
+  // --- ПОСТАВКИ ПО ОБЪЕКТУ ---
+  static Future<List<SupplyItem>> getSupplies(String projectId) async {
+    final prefs = await SharedPreferences.getInstance();
+    final jsonStr = prefs.getString(_suppliesKey);
+    if (jsonStr == null) return [];
+    final List list = jsonDecode(jsonStr);
+    return list
+        .map((e) => SupplyItem.fromJson(Map<String, dynamic>.from(e)))
+        .where((s) => s.projectId == projectId)
+        .toList();
+  }
+
+  static Future<void> saveSupply(SupplyItem item) async {
+    final prefs = await SharedPreferences.getInstance();
+    final jsonStr = prefs.getString(_suppliesKey);
+    List list = jsonStr != null ? jsonDecode(jsonStr) : [];
+    final idx = list.indexWhere((s) => s['id'] == item.id);
+    if (idx >= 0) {
+      list[idx] = item.toJson();
+    } else {
+      list.add(item.toJson());
+    }
+    await prefs.setString(_suppliesKey, jsonEncode(list));
+  }
+
+  static Future<void> deleteSupply(String id) async {
+    final prefs = await SharedPreferences.getInstance();
+    final jsonStr = prefs.getString(_suppliesKey);
+    if (jsonStr == null) return;
+    List list = jsonDecode(jsonStr);
+    list.removeWhere((s) => s['id'] == id);
+    await prefs.setString(_suppliesKey, jsonEncode(list));
+  }
+
+  static Future<List<SupplyItem>> syncSuppliesWithEstimate(String projectId) async {
+    final history = await getAllHistoryForProject(projectId);
+    final existing = await getSupplies(projectId);
+
+    final needMap = <String, double>{};
+    final unitMap = <String, String>{};
+    for (var h in history) {
+      for (var m in h.materials) {
+        needMap[m.name] = (needMap[m.name] ?? 0) + m.qty;
+        unitMap[m.name] = m.unit;
+      }
+    }
+
+    final updated = <SupplyItem>[];
+    final used = <String>{};
+
+    for (var s in existing) {
+      if (needMap.containsKey(s.materialName) && !used.contains(s.materialName)) {
+        updated.add(s.copyWith(need: needMap[s.materialName]!));
+        used.add(s.materialName);
+      } else {
+        updated.add(s);
+        used.add(s.materialName);
+      }
+    }
+
+    for (var entry in needMap.entries) {
+      if (!used.contains(entry.key)) {
+        updated.add(SupplyItem(
+          id: const Uuid().v4(),
+          projectId: projectId,
+          materialName: entry.key,
+          unit: unitMap[entry.key] ?? '',
+          need: entry.value,
+        ));
+      }
+    }
+
+    final prefs = await SharedPreferences.getInstance();
+    final jsonStr = prefs.getString(_suppliesKey);
+    List all = jsonStr != null ? jsonDecode(jsonStr) : [];
+    all.removeWhere((s) => s['projectId'] == projectId);
+    all.addAll(updated.map((e) => e.toJson()));
+    await prefs.setString(_suppliesKey, jsonEncode(all));
+
+    return updated;
+  }
+
+  // --- ПОСТУПЛЕНИЯ ОТ ЗАКАЗЧИКА ---
+  static Future<List<ClientPayment>> getPayments(String projectId) async {
+    final prefs = await SharedPreferences.getInstance();
+    final jsonStr = prefs.getString(_paymentsKey);
+    if (jsonStr == null) return [];
+    final List list = jsonDecode(jsonStr);
+    return list
+        .map((e) => ClientPayment.fromJson(Map<String, dynamic>.from(e)))
+        .where((p) => p.projectId == projectId)
+        .toList();
+  }
+
+  static Future<void> savePayment(ClientPayment payment) async {
+    final prefs = await SharedPreferences.getInstance();
+    final jsonStr = prefs.getString(_paymentsKey);
+    List list = jsonStr != null ? jsonDecode(jsonStr) : [];
+    final idx = list.indexWhere((p) => p['id'] == payment.id);
+    if (idx >= 0) {
+      list[idx] = payment.toJson();
+    } else {
+      list.add(payment.toJson());
+    }
+    await prefs.setString(_paymentsKey, jsonEncode(list));
+  }
+
+  static Future<void> deletePayment(String id) async {
+    final prefs = await SharedPreferences.getInstance();
+    final jsonStr = prefs.getString(_paymentsKey);
+    if (jsonStr == null) return;
+    List list = jsonDecode(jsonStr);
+    list.removeWhere((p) => p['id'] == id);
+    await prefs.setString(_paymentsKey, jsonEncode(list));
   }
 
   // --- ШАБЛОНЫ ---
@@ -671,7 +801,7 @@ class Storage {
       for (var key in keys) { await prefs.remove(key); }
     }
 
-    await prefs.setInt('db_version', 4);
+    await prefs.setInt('db_version', 5);
   }
 
   // --- БЭКАП ---

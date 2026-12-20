@@ -358,3 +358,102 @@ class WorkAct {
         isArchived: isArchived ?? this.isArchived,
       );
 }
+
+// --- ПОСТАВКИ ПО ОБЪЕКТУ ---
+
+class SupplyItem {
+  final String id;
+  final String projectId;
+  final String materialName;
+  final String unit;
+  final double need;      // из сметы
+  final double ordered;   // заказано
+  final double delivered; // доставлено
+  final String? deliveryDate; // опционально: план. дата поставки "дд.мм.гггг"
+
+  SupplyItem({
+    required this.id,
+    required this.projectId,
+    required this.materialName,
+    required this.unit,
+    required this.need,
+    this.ordered = 0,
+    this.delivered = 0,
+    this.deliveryDate,
+  });
+
+  Map<String, dynamic> toJson() => {
+        'id': id,
+        'projectId': projectId,
+        'materialName': materialName,
+        'unit': unit,
+        'need': need,
+        'ordered': ordered,
+        'delivered': delivered,
+        'deliveryDate': deliveryDate,
+      };
+
+  factory SupplyItem.fromJson(Map<String, dynamic> json) => SupplyItem(
+        id: json['id'] ?? '',
+        projectId: json['projectId'] ?? '',
+        materialName: json['materialName'] ?? '',
+        unit: json['unit'] ?? '',
+        need: (json['need'] as num?)?.toDouble() ?? 0.0,
+        ordered: (json['ordered'] as num?)?.toDouble() ?? 0.0,
+        delivered: (json['delivered'] as num?)?.toDouble() ?? 0.0,
+        deliveryDate: json['deliveryDate'] as String?,
+      );
+
+  SupplyItem copyWith({
+    double? need,
+    double? ordered,
+    double? delivered,
+    String? deliveryDate,
+    bool clearDate = false,
+  }) =>
+      SupplyItem(
+        id: id,
+        projectId: projectId,
+        materialName: materialName,
+        unit: unit,
+        need: need ?? this.need,
+        ordered: ordered ?? this.ordered,
+        delivered: delivered ?? this.delivered,
+        deliveryDate: clearDate ? null : (deliveryDate ?? this.deliveryDate),
+      );
+
+  double get remaining => need - delivered;
+  bool get isDelivered => delivered >= need && need > 0;
+  bool get isInTransit =>
+      !isDelivered && delivered < need && (ordered + delivered) >= need;
+}
+
+// --- ПОСТУПЛЕНИЯ ОТ ЗАКАЗЧИКА ---
+
+class ClientPayment {
+  final String id;
+  final String projectId;
+  final double amount;
+  final String? date; // опционально
+
+  ClientPayment({
+    required this.id,
+    required this.projectId,
+    required this.amount,
+    this.date,
+  });
+
+  Map<String, dynamic> toJson() => {
+        'id': id,
+        'projectId': projectId,
+        'amount': amount,
+        'date': date,
+      };
+
+  factory ClientPayment.fromJson(Map<String, dynamic> json) => ClientPayment(
+        id: json['id'] ?? '',
+        projectId: json['projectId'] ?? '',
+        amount: (json['amount'] as num?)?.toDouble() ?? 0.0,
+        date: json['date'] as String?,
+      );
+}
