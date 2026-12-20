@@ -98,26 +98,42 @@ class PdfService {
     );
   }
 
-  static pw.Widget _table(List<String> headers, List<List<String>> data,
-      {Map<int, pw.TableColumnWidth>? widths}) {
+  /// Единые ширины столбцов:
+  /// 3 колонки → 70 / 15 / 15
+  /// 4 колонки → 55 / 15 / 15 / 15
+  static pw.Widget _table(List<String> headers, List<List<String>> data) {
+    final isThree = headers.length == 3;
+    final widths = isThree
+        ? {
+            0: const pw.FlexColumnWidth(7),
+            1: const pw.FlexColumnWidth(1.5),
+            2: const pw.FlexColumnWidth(1.5),
+          }
+        : {
+            0: const pw.FlexColumnWidth(5.5),
+            1: const pw.FlexColumnWidth(1.5),
+            2: const pw.FlexColumnWidth(1.5),
+            3: const pw.FlexColumnWidth(1.5),
+          };
+    final alignments = isThree
+        ? {
+            0: pw.Alignment.centerLeft,
+            1: pw.Alignment.centerRight,
+            2: pw.Alignment.centerRight,
+          }
+        : {
+            0: pw.Alignment.centerLeft,
+            1: pw.Alignment.centerRight,
+            2: pw.Alignment.centerRight,
+            3: pw.Alignment.centerRight,
+          };
     return pw.TableHelper.fromTextArray(
       headers: headers,
       data: data,
-      columnWidths: widths ??
-          {
-            0: const pw.FlexColumnWidth(3),
-            1: const pw.FlexColumnWidth(2),
-            2: const pw.FlexColumnWidth(1.5),
-            3: const pw.FlexColumnWidth(1.5),
-          },
+      columnWidths: widths,
       headerStyle: pw.TextStyle(fontWeight: pw.FontWeight.bold, fontSize: 11),
       cellStyle: const pw.TextStyle(fontSize: 10),
-      cellAlignments: {
-        0: pw.Alignment.centerLeft,
-        1: pw.Alignment.centerRight,
-        2: pw.Alignment.centerRight,
-        3: pw.Alignment.centerRight,
-      },
+      cellAlignments: alignments,
       border: pw.TableBorder.all(),
       headerDecoration: const pw.BoxDecoration(color: PdfColors.grey300),
     );
@@ -303,7 +319,7 @@ class PdfService {
     return pdf.save();
   }
 
-  // ================= ДОГОВОР ПОДРЯДА =================
+  // ================= ДОГОВОР ПОДРЯДА (расширенный, ~2 страницы) =================
   static Future<Uint8List> generateContractBytes(
       Project project, String contractNumber, String contractDate, double contractSum) async {
     final pdf = pw.Document();
@@ -329,6 +345,7 @@ class PdfService {
           style: const pw.TextStyle(fontSize: 10),
         ),
         pw.SizedBox(height: 8),
+
         _clause('1. ПРЕДМЕТ ДОГОВОРА', [
           '1.1. Исполнитель обязуется выполнить работы на объекте «${project.name}» (адрес: ${project.address}), а Заказчик — принять и оплатить выполненные работы.',
           '1.2. Перечень, объёмы и стоимость работ определяются Приложением №1 (Смета), являющимся неотъемлемой частью настоящего Договора.',
@@ -345,15 +362,34 @@ class PdfService {
           '4.1. Исполнитель обязан выполнить работы качественно и в согласованные сроки.',
           '4.2. Заказчик обязан обеспечить доступ на объект, принять и оплатить выполненные работы.',
         ]),
-        _clause('5. ОТВЕТСТВЕННОСТЬ СТОРОН', [
-          '5.1. Стороны несут ответственность в соответствии с законодательством РФ.',
+        _clause('5. ПОРЯДОК СДАЧИ-ПРИЁМКИ РАБОТ', [
+          '5.1. Сдача-приёмка выполненных работ осуществляется по актам о приёмке выполненных работ (форма КС-2).',
+          '5.2. Заказчик рассматривает и подписывает акт в течение 5 (пяти) рабочих дней с момента его получения.',
+          '5.3. При наличии замечаний Заказчик направляет мотивированный отказ с перечнем недостатков. Исполнитель устраняет недостатки в течение 10 (десяти) рабочих дней.',
+          '5.4. Работы считаются принятыми после подписания акта Заказчиком.',
         ]),
-        _clause('6. ПРОЧИЕ УСЛОВИЯ', [
-          '6.1. Договор вступает в силу с момента подписания и действует до полного исполнения обязательств.',
-          '6.2. Договор составлен в двух экземплярах, по одному для каждой стороны.',
+        _clause('6. ГАРАНТИИ', [
+          '6.1. Исполнитель гарантирует качество выполненных работ в течение 12 (двенадцати) месяцев с даты подписания акта, если иной срок не согласован сторонами.',
+          '6.2. Гарантия не распространяется на недостатки, возникшие вследствие ненадлежащей эксплуатации, изменений, внесённых Заказчиком или третьими лицами, а также вследствие естественного износа.',
+          '6.3. При выявлении недостатков в течение гарантийного срока Исполнитель устраняет их в разумный срок за свой счёт.',
         ]),
+        _clause('7. ОТВЕТСТВЕННОСТЬ СТОРОН', [
+          '7.1. Стороны несут ответственность в соответствии с законодательством РФ.',
+          '7.2. За нарушение сроков оплаты Заказчик уплачивает неустойку в размере 0,1% от суммы задолженности за каждый день просрочки, но не более 10% от стоимости работ.',
+        ]),
+        _clause('8. ФОРС-МАЖОР', [
+          '8.1. Стороны освобождаются от ответственности за неисполнение обязательств, если оно вызвано обстоятельствами непреодолимой силы.',
+          '8.2. Сторона, подвергшаяся действию таких обстоятельств, уведомляет другую сторону в разумный срок.',
+        ]),
+        _clause('9. ЗАКЛЮЧИТЕЛЬНЫЕ ПОЛОЖЕНИЯ', [
+          '9.1. Договор вступает в силу с момента подписания и действует до полного исполнения обязательств.',
+          '9.2. Изменения и дополнения оформляются письменно и подписываются обеими сторонами.',
+          '9.3. Договор составлен в двух экземплярах, по одному для каждой стороны.',
+          '9.4. Приложения: Приложение №1 — Смета.',
+        ]),
+
         pw.SizedBox(height: 12),
-        pw.Text('7. РЕКВИЗИТЫ И ПОДПИСИ СТОРОН', style: pw.TextStyle(fontSize: 11, fontWeight: pw.FontWeight.bold)),
+        pw.Text('10. РЕКВИЗИТЫ И ПОДПИСИ СТОРОН', style: pw.TextStyle(fontSize: 11, fontWeight: pw.FontWeight.bold)),
         pw.SizedBox(height: 6),
         _requisites(company, project),
       ],
@@ -525,7 +561,7 @@ class PdfService {
     return pdf.save();
   }
 
-  // ================= ВСПОМОГАТЕЛЬНЫЕ ДЛЯ ДОГОВОРА =================
+  // ================= ВСПОМОГАТЕЛЬНЫЕ =================
   static pw.Widget _clause(String title, List<String> lines) {
     return pw.Padding(
       padding: const pw.EdgeInsets.only(bottom: 8),

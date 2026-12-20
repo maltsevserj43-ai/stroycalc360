@@ -420,7 +420,7 @@ class Storage {
     await prefs.setString(_actsKey, jsonEncode(list));
   }
 
-  // --- ПОСТАВКИ ПО ОБЪЕКТУ ---
+  // --- ПОСТАВКИ ---
   static Future<List<SupplyItem>> getSupplies(String projectId) async {
     final prefs = await SharedPreferences.getInstance();
     final jsonStr = prefs.getString(_suppliesKey);
@@ -502,7 +502,7 @@ class Storage {
     return updated;
   }
 
-  // --- ПОСТУПЛЕНИЯ ОТ ЗАКАЗЧИКА ---
+  // --- ПОСТУПЛЕНИЯ ---
   static Future<List<ClientPayment>> getPayments(String projectId) async {
     final prefs = await SharedPreferences.getInstance();
     final jsonStr = prefs.getString(_paymentsKey);
@@ -536,137 +536,261 @@ class Storage {
     await prefs.setString(_paymentsKey, jsonEncode(list));
   }
 
-  // --- ШАБЛОНЫ ---
+  // --- ВСТРОЕННЫЕ ШАБЛОНЫ (v1.3.1 — пересчитанные) ---
   static List<ProjectTemplate> _builtInTemplates() {
     return [
+      // ================= ГАРАЖ 6×8 (48 м²) =================
       ProjectTemplate(
         id: 'builtin_garage',
         name: 'Гараж 6×8',
         stages: [
-          TemplateStage(name: 'Фундамент', materials: [
-            MaterialItem(name: 'Бетон М300', qty: 10.0, unit: 'м³'),
-            MaterialItem(name: 'Арматура', qty: 600.0, unit: 'м.п.'),
-            MaterialItem(name: 'Песок', qty: 5.0, unit: 'м³'),
-            MaterialItem(name: 'Щебень', qty: 8.0, unit: 'м³'),
-            MaterialItem(name: 'Геотекстиль', qty: 55.0, unit: 'м²'),
-            MaterialItem(name: 'Доска опалубки 40х150 (6м)', qty: 20.0, unit: 'шт'),
-            MaterialItem(name: 'Гвозди 3.5х90 (опалубка)', qty: 400.0, unit: 'шт'),
-            MaterialItem(name: 'Саморезы 4.2х75 (опалубка)', qty: 250.0, unit: 'шт'),
-          ], works: [
-            {'name': 'Земляные работы (м³)', 'price': 800.0, 'qty': 25.0},
-            {'name': 'Заливка фундамента (м³)', 'price': 3000.0, 'qty': 10.0},
-            {'name': 'Вязка арматуры (м.п.)', 'price': 30.0, 'qty': 600.0},
-          ]),
-          TemplateStage(name: 'Стены', materials: [
-            MaterialItem(name: 'Кирпич', qty: 8000.0, unit: 'шт'),
-            MaterialItem(name: 'Раствор', qty: 5.0, unit: 'м³'),
-          ], works: [
-            {'name': 'Кладка стен (м³)', 'price': 2500.0, 'qty': 20.0},
-          ]),
-          TemplateStage(name: 'Кровля', materials: [
-            MaterialItem(name: 'Металлочерепица Монтеррей', qty: 65.0, unit: 'м²'),
-            MaterialItem(name: 'Утеплитель', qty: 55.0, unit: 'м²'),
-            MaterialItem(name: 'Мембрана', qty: 55.0, unit: 'м²'),
-            MaterialItem(name: 'Пароизоляция', qty: 55.0, unit: 'м²'),
-            MaterialItem(name: 'Вентбрусок 50х50', qty: 130.0, unit: 'м.п.'),
-          ], works: [
-            {'name': 'Монтаж кровли (м²)', 'price': 1200.0, 'qty': 65.0},
-            {'name': 'Утепление кровли (м²)', 'price': 400.0, 'qty': 55.0},
-          ]),
-          TemplateStage(name: 'Полы', materials: [
-            MaterialItem(name: 'Бетон М300', qty: 4.0, unit: 'м³'),
-            MaterialItem(name: 'Арм. сетка', qty: 55.0, unit: 'м²'),
-          ], works: [
-            {'name': 'Стяжка пола (м²)', 'price': 600.0, 'qty': 48.0},
-          ]),
+          TemplateStage(
+            name: 'Фундамент',
+            materials: [
+              MaterialItem(name: 'Бетон М300', qty: 10.0, unit: 'м³'),
+              MaterialItem(name: 'Арматура', qty: 600.0, unit: 'м.п.'),
+              MaterialItem(name: 'Песок', qty: 5.0, unit: 'м³'),
+              MaterialItem(name: 'Щебень', qty: 8.0, unit: 'м³'),
+              MaterialItem(name: 'Геотекстиль', qty: 55.0, unit: 'м²'),
+              MaterialItem(name: 'Доска опалубки 40х150 (6м)', qty: 20.0, unit: 'шт'),
+              MaterialItem(name: 'Гвозди 3.5х90 (опалубка)', qty: 400.0, unit: 'шт'),
+              MaterialItem(name: 'Саморезы 4.2х75 (опалубка)', qty: 250.0, unit: 'шт'),
+            ],
+            works: [
+              {'name': 'Земляные работы (м³)', 'price': 800.0, 'qty': 25.0},
+              {'name': 'Заливка фундамента (м³)', 'price': 3000.0, 'qty': 10.0},
+              {'name': 'Вязка арматуры (м.п.)', 'price': 30.0, 'qty': 600.0},
+            ],
+          ),
+          TemplateStage(
+            name: 'Стены',
+            materials: [
+              MaterialItem(name: 'Кирпич', qty: 8500.0, unit: 'шт'),
+              MaterialItem(name: 'Раствор', qty: 5.0, unit: 'м³'),
+            ],
+            works: [
+              {'name': 'Кладка стен (м³)', 'price': 2500.0, 'qty': 20.0},
+            ],
+          ),
+          TemplateStage(
+            name: 'Стропильная система',
+            materials: [
+              MaterialItem(name: 'Доска стропильная 50х200 (6м)', qty: 14.0, unit: 'шт'),
+              MaterialItem(name: 'Мауэрлат 150х150', qty: 28.0, unit: 'м.п.'),
+              MaterialItem(name: 'Брусок 50х50 (вентзазор, 3м)', qty: 23.0, unit: 'шт'),
+              MaterialItem(name: 'Шпилька М20х500', qty: 28.0, unit: 'шт'),
+              MaterialItem(name: 'Гайка М20', qty: 28.0, unit: 'шт'),
+              MaterialItem(name: 'Шайба увел. М20', qty: 28.0, unit: 'шт'),
+              MaterialItem(name: 'Гвозди 4х100', qty: 170.0, unit: 'шт'),
+              MaterialItem(name: 'Гвозди 5х150', qty: 60.0, unit: 'шт'),
+              MaterialItem(name: 'Анкер клиновой 10х100', qty: 36.0, unit: 'шт'),
+              MaterialItem(name: 'Огнебиозащита (концентрат)', qty: 2.0, unit: 'л'),
+              MaterialItem(name: 'Кисть макловица', qty: 2.0, unit: 'шт'),
+            ],
+            works: [
+              {'name': 'Монтаж стропильной системы (м²)', 'price': 1000.0, 'qty': 48.0},
+            ],
+          ),
+          TemplateStage(
+            name: 'Кровля',
+            materials: [
+              MaterialItem(name: 'Металлочерепица Монтеррей, лист 4.93 м (65.0 м²)', qty: 16.0, unit: 'шт'),
+              MaterialItem(name: 'Обрешетка 25х100', qty: 200.0, unit: 'м.п.'),
+              MaterialItem(name: 'Утеплитель 200мм', qty: 55.0, unit: 'м²'),
+              MaterialItem(name: 'Мембрана', qty: 63.0, unit: 'м²'),
+              MaterialItem(name: 'Пароизоляция', qty: 63.0, unit: 'м²'),
+              MaterialItem(name: 'Конек 2м', qty: 6.0, unit: 'шт'),
+              MaterialItem(name: 'Торцевая планка 2м', qty: 9.0, unit: 'шт'),
+              MaterialItem(name: 'Карнизная планка 2м', qty: 11.0, unit: 'шт'),
+              MaterialItem(name: 'Снегозадержатель 3м', qty: 4.0, unit: 'шт'),
+            ],
+            works: [
+              {'name': 'Монтаж кровли (м²)', 'price': 1200.0, 'qty': 65.0},
+              {'name': 'Утепление кровли (м²)', 'price': 400.0, 'qty': 55.0},
+            ],
+          ),
+          TemplateStage(
+            name: 'Полы',
+            materials: [
+              MaterialItem(name: 'Бетон М300', qty: 4.0, unit: 'м³'),
+              MaterialItem(name: 'Арм. сетка', qty: 55.0, unit: 'м²'),
+            ],
+            works: [
+              {'name': 'Стяжка пола (м²)', 'price': 600.0, 'qty': 48.0},
+            ],
+          ),
         ],
       ),
+
+      // ================= ХОЗБЛОК 3×6 (18 м²) =================
       ProjectTemplate(
         id: 'builtin_utility',
         name: 'Хозблок 3×6',
         stages: [
-          TemplateStage(name: 'Фундамент', materials: [
-            MaterialItem(name: 'Бетон М300', qty: 3.0, unit: 'м³'),
-            MaterialItem(name: 'Арматура', qty: 200.0, unit: 'м.п.'),
-            MaterialItem(name: 'Песок', qty: 2.0, unit: 'м³'),
-            MaterialItem(name: 'Щебень', qty: 3.0, unit: 'м³'),
-            MaterialItem(name: 'Геотекстиль', qty: 22.0, unit: 'м²'),
-          ], works: [
-            {'name': 'Земляные работы (м³)', 'price': 800.0, 'qty': 10.0},
-            {'name': 'Заливка фундамента (м³)', 'price': 3000.0, 'qty': 3.0},
-          ]),
-          TemplateStage(name: 'Стены', materials: [
-            MaterialItem(name: 'Кирпич', qty: 3500.0, unit: 'шт'),
-            MaterialItem(name: 'Раствор', qty: 2.0, unit: 'м³'),
-          ], works: [
-            {'name': 'Кладка стен (м³)', 'price': 2500.0, 'qty': 8.0},
-          ]),
-          TemplateStage(name: 'Кровля', materials: [
-            MaterialItem(name: 'Металлочерепица Монтеррей', qty: 25.0, unit: 'м²'),
-            MaterialItem(name: 'Утеплитель', qty: 20.0, unit: 'м²'),
-            MaterialItem(name: 'Мембрана', qty: 20.0, unit: 'м²'),
-            MaterialItem(name: 'Пароизоляция', qty: 20.0, unit: 'м²'),
-          ], works: [
-            {'name': 'Монтаж кровли (м²)', 'price': 1200.0, 'qty': 25.0},
-          ]),
-          TemplateStage(name: 'Полы', materials: [
-            MaterialItem(name: 'Бетон М300', qty: 1.5, unit: 'м³'),
-            MaterialItem(name: 'Арм. сетка', qty: 20.0, unit: 'м²'),
-          ], works: [
-            {'name': 'Стяжка пола (м²)', 'price': 600.0, 'qty': 18.0},
-          ]),
+          TemplateStage(
+            name: 'Фундамент',
+            materials: [
+              MaterialItem(name: 'Бетон М300', qty: 3.0, unit: 'м³'),
+              MaterialItem(name: 'Арматура', qty: 200.0, unit: 'м.п.'),
+              MaterialItem(name: 'Песок', qty: 2.0, unit: 'м³'),
+              MaterialItem(name: 'Щебень', qty: 3.0, unit: 'м³'),
+              MaterialItem(name: 'Геотекстиль', qty: 22.0, unit: 'м²'),
+            ],
+            works: [
+              {'name': 'Земляные работы (м³)', 'price': 800.0, 'qty': 10.0},
+              {'name': 'Заливка фундамента (м³)', 'price': 3000.0, 'qty': 3.0},
+            ],
+          ),
+          TemplateStage(
+            name: 'Стены',
+            materials: [
+              MaterialItem(name: 'Кирпич', qty: 5000.0, unit: 'шт'),
+              MaterialItem(name: 'Раствор', qty: 3.0, unit: 'м³'),
+            ],
+            works: [
+              {'name': 'Кладка стен (м³)', 'price': 2500.0, 'qty': 8.0},
+            ],
+          ),
+          TemplateStage(
+            name: 'Стропильная система',
+            materials: [
+              MaterialItem(name: 'Доска стропильная 50х200 (6м)', qty: 10.0, unit: 'шт'),
+              MaterialItem(name: 'Мауэрлат 150х150', qty: 18.0, unit: 'м.п.'),
+              MaterialItem(name: 'Брусок 50х50 (вентзазор, 3м)', qty: 8.0, unit: 'шт'),
+              MaterialItem(name: 'Шпилька М20х500', qty: 18.0, unit: 'шт'),
+              MaterialItem(name: 'Гайка М20', qty: 18.0, unit: 'шт'),
+              MaterialItem(name: 'Шайба увел. М20', qty: 18.0, unit: 'шт'),
+              MaterialItem(name: 'Гвозди 4х100', qty: 120.0, unit: 'шт'),
+              MaterialItem(name: 'Гвозди 5х150', qty: 40.0, unit: 'шт'),
+              MaterialItem(name: 'Анкер клиновой 10х100', qty: 24.0, unit: 'шт'),
+              MaterialItem(name: 'Огнебиозащита (концентрат)', qty: 1.0, unit: 'л'),
+              MaterialItem(name: 'Кисть макловица', qty: 1.0, unit: 'шт'),
+            ],
+            works: [
+              {'name': 'Монтаж стропильной системы (м²)', 'price': 1000.0, 'qty': 18.0},
+            ],
+          ),
+          TemplateStage(
+            name: 'Кровля',
+            materials: [
+              MaterialItem(name: 'Металлочерепица Монтеррей, лист 2.15 м (25.0 м²)', qty: 9.0, unit: 'шт'),
+              MaterialItem(name: 'Обрешетка 25х100', qty: 80.0, unit: 'м.п.'),
+              MaterialItem(name: 'Утеплитель 200мм', qty: 20.0, unit: 'м²'),
+              MaterialItem(name: 'Мембрана', qty: 23.0, unit: 'м²'),
+              MaterialItem(name: 'Пароизоляция', qty: 23.0, unit: 'м²'),
+            ],
+            works: [
+              {'name': 'Монтаж кровли (м²)', 'price': 1200.0, 'qty': 25.0},
+              {'name': 'Утепление кровли (м²)', 'price': 400.0, 'qty': 20.0},
+            ],
+          ),
+          TemplateStage(
+            name: 'Полы',
+            materials: [
+              MaterialItem(name: 'Бетон М300', qty: 1.5, unit: 'м³'),
+              MaterialItem(name: 'Арм. сетка', qty: 20.0, unit: 'м²'),
+            ],
+            works: [
+              {'name': 'Стяжка пола (м²)', 'price': 600.0, 'qty': 18.0},
+            ],
+          ),
         ],
       ),
+
+      // ================= САДОВЫЙ ДОМ 6×9 (54 м²) =================
       ProjectTemplate(
         id: 'builtin_garden',
         name: 'Садовый дом 6×9',
         stages: [
-          TemplateStage(name: 'Фундамент', materials: [
-            MaterialItem(name: 'Бетон М300', qty: 12.0, unit: 'м³'),
-            MaterialItem(name: 'Арматура', qty: 700.0, unit: 'м.п.'),
-            MaterialItem(name: 'Песок', qty: 6.0, unit: 'м³'),
-            MaterialItem(name: 'Щебень', qty: 10.0, unit: 'м³'),
-            MaterialItem(name: 'Геотекстиль', qty: 60.0, unit: 'м²'),
-            MaterialItem(name: 'Доска опалубки 40х150 (6м)', qty: 24.0, unit: 'шт'),
-            MaterialItem(name: 'Гвозди 3.5х90 (опалубка)', qty: 450.0, unit: 'шт'),
-            MaterialItem(name: 'Саморезы 4.2х75 (опалубка)', qty: 280.0, unit: 'шт'),
-          ], works: [
-            {'name': 'Земляные работы (м³)', 'price': 800.0, 'qty': 30.0},
-            {'name': 'Заливка фундамента (м³)', 'price': 3000.0, 'qty': 12.0},
-            {'name': 'Вязка арматуры (м.п.)', 'price': 30.0, 'qty': 700.0},
-          ]),
-          TemplateStage(name: 'Стены', materials: [
-            MaterialItem(name: 'Кирпич', qty: 12000.0, unit: 'шт'),
-            MaterialItem(name: 'Раствор', qty: 7.0, unit: 'м³'),
-          ], works: [
-            {'name': 'Кладка стен (м³)', 'price': 2500.0, 'qty': 28.0},
-          ]),
-          TemplateStage(name: 'Кровля', materials: [
-            MaterialItem(name: 'Металлочерепица Монтеррей', qty: 80.0, unit: 'м²'),
-            MaterialItem(name: 'Утеплитель', qty: 65.0, unit: 'м²'),
-            MaterialItem(name: 'Мембрана', qty: 65.0, unit: 'м²'),
-            MaterialItem(name: 'Пароизоляция', qty: 65.0, unit: 'м²'),
-            MaterialItem(name: 'Вентбрусок 50х50', qty: 160.0, unit: 'м.п.'),
-          ], works: [
-            {'name': 'Монтаж кровли (м²)', 'price': 1200.0, 'qty': 80.0},
-            {'name': 'Утепление кровли (м²)', 'price': 400.0, 'qty': 65.0},
-          ]),
-          TemplateStage(name: 'Полы', materials: [
-            MaterialItem(name: 'Бетон М300', qty: 5.0, unit: 'м³'),
-            MaterialItem(name: 'Арм. сетка', qty: 60.0, unit: 'м²'),
-          ], works: [
-            {'name': 'Стяжка пола (м²)', 'price': 600.0, 'qty': 54.0},
-          ]),
-          TemplateStage(name: 'Отделка', materials: [
-            MaterialItem(name: 'ГКЛ', qty: 40.0, unit: 'шт'),
-            MaterialItem(name: 'Шпаклёвка старт', qty: 200.0, unit: 'кг'),
-            MaterialItem(name: 'Шпаклёвка финиш', qty: 150.0, unit: 'кг'),
-            MaterialItem(name: 'Грунтовка', qty: 40.0, unit: 'л'),
-            MaterialItem(name: 'Плитка (стены)', qty: 20.0, unit: 'м²'),
-          ], works: [
-            {'name': 'Монтаж ГКЛ (м²)', 'price': 500.0, 'qty': 54.0},
-            {'name': 'Укладка плитки (м²)', 'price': 800.0, 'qty': 20.0},
-          ]),
+          TemplateStage(
+            name: 'Фундамент',
+            materials: [
+              MaterialItem(name: 'Бетон М300', qty: 12.0, unit: 'м³'),
+              MaterialItem(name: 'Арматура', qty: 700.0, unit: 'м.п.'),
+              MaterialItem(name: 'Песок', qty: 6.0, unit: 'м³'),
+              MaterialItem(name: 'Щебень', qty: 10.0, unit: 'м³'),
+              MaterialItem(name: 'Геотекстиль', qty: 60.0, unit: 'м²'),
+              MaterialItem(name: 'Доска опалубки 40х150 (6м)', qty: 24.0, unit: 'шт'),
+              MaterialItem(name: 'Гвозди 3.5х90 (опалубка)', qty: 450.0, unit: 'шт'),
+              MaterialItem(name: 'Саморезы 4.2х75 (опалубка)', qty: 280.0, unit: 'шт'),
+            ],
+            works: [
+              {'name': 'Земляные работы (м³)', 'price': 800.0, 'qty': 30.0},
+              {'name': 'Заливка фундамента (м³)', 'price': 3000.0, 'qty': 12.0},
+              {'name': 'Вязка арматуры (м.п.)', 'price': 30.0, 'qty': 700.0},
+            ],
+          ),
+          TemplateStage(
+            name: 'Стены',
+            materials: [
+              MaterialItem(name: 'Кирпич', qty: 9500.0, unit: 'шт'),
+              MaterialItem(name: 'Раствор', qty: 6.0, unit: 'м³'),
+            ],
+            works: [
+              {'name': 'Кладка стен (м³)', 'price': 2500.0, 'qty': 24.0},
+            ],
+          ),
+          TemplateStage(
+            name: 'Стропильная система',
+            materials: [
+              MaterialItem(name: 'Доска стропильная 50х200 (6м)', qty: 15.0, unit: 'шт'),
+              MaterialItem(name: 'Мауэрлат 150х150', qty: 30.0, unit: 'м.п.'),
+              MaterialItem(name: 'Брусок 50х50 (вентзазор, 3м)', qty: 20.0, unit: 'шт'),
+              MaterialItem(name: 'Шпилька М20х500', qty: 30.0, unit: 'шт'),
+              MaterialItem(name: 'Гайка М20', qty: 30.0, unit: 'шт'),
+              MaterialItem(name: 'Шайба увел. М20', qty: 30.0, unit: 'шт'),
+              MaterialItem(name: 'Гвозди 4х100', qty: 180.0, unit: 'шт'),
+              MaterialItem(name: 'Гвозди 5х150', qty: 60.0, unit: 'шт'),
+              MaterialItem(name: 'Анкер клиновой 10х100', qty: 38.0, unit: 'шт'),
+              MaterialItem(name: 'Огнебиозащита (концентрат)', qty: 2.5, unit: 'л'),
+              MaterialItem(name: 'Кисть макловица', qty: 2.0, unit: 'шт'),
+            ],
+            works: [
+              {'name': 'Монтаж стропильной системы (м²)', 'price': 1000.0, 'qty': 54.0},
+            ],
+          ),
+          TemplateStage(
+            name: 'Кровля',
+            materials: [
+              MaterialItem(name: 'Металлочерепица Монтеррей, лист 3.81 м (80.0 м²)', qty: 18.0, unit: 'шт'),
+              MaterialItem(name: 'Обрешетка 25х100', qty: 250.0, unit: 'м.п.'),
+              MaterialItem(name: 'Утеплитель 200мм', qty: 65.0, unit: 'м²'),
+              MaterialItem(name: 'Мембрана', qty: 75.0, unit: 'м²'),
+              MaterialItem(name: 'Пароизоляция', qty: 75.0, unit: 'м²'),
+              MaterialItem(name: 'Конек 2м', qty: 8.0, unit: 'шт'),
+              MaterialItem(name: 'Торцевая планка 2м', qty: 10.0, unit: 'шт'),
+              MaterialItem(name: 'Карнизная планка 2м', qty: 12.0, unit: 'шт'),
+              MaterialItem(name: 'Снегозадержатель 3м', qty: 5.0, unit: 'шт'),
+            ],
+            works: [
+              {'name': 'Монтаж кровли (м²)', 'price': 1200.0, 'qty': 80.0},
+              {'name': 'Утепление кровли (м²)', 'price': 400.0, 'qty': 65.0},
+            ],
+          ),
+          TemplateStage(
+            name: 'Полы',
+            materials: [
+              MaterialItem(name: 'Бетон М300', qty: 5.0, unit: 'м³'),
+              MaterialItem(name: 'Арм. сетка', qty: 60.0, unit: 'м²'),
+            ],
+            works: [
+              {'name': 'Стяжка пола (м²)', 'price': 600.0, 'qty': 54.0},
+            ],
+          ),
+          TemplateStage(
+            name: 'Отделка',
+            materials: [
+              MaterialItem(name: 'ГКЛ', qty: 40.0, unit: 'шт'),
+              MaterialItem(name: 'Шпаклёвка старт', qty: 200.0, unit: 'кг'),
+              MaterialItem(name: 'Шпаклёвка финиш', qty: 150.0, unit: 'кг'),
+              MaterialItem(name: 'Грунтовка', qty: 40.0, unit: 'л'),
+              MaterialItem(name: 'Плитка (стены)', qty: 20.0, unit: 'м²'),
+            ],
+            works: [
+              {'name': 'Монтаж ГКЛ (м²)', 'price': 500.0, 'qty': 54.0},
+              {'name': 'Укладка плитки (м²)', 'price': 800.0, 'qty': 20.0},
+            ],
+          ),
         ],
       ),
     ];
@@ -801,7 +925,37 @@ class Storage {
       for (var key in keys) { await prefs.remove(key); }
     }
 
-    await prefs.setInt('db_version', 5);
+    if (dbVersion < 6) {
+      final currentPrices = await getMaterialPrices();
+      final Map<String, double> newMaterials = {
+        'Доска стропильная 50х200 (6м)': 900.0,
+        'Мауэрлат 150х150': 1000.0,
+        'Брусок 50х50 (вентзазор, 3м)': 250.0,
+        'Шпилька М20х500': 150.0,
+        'Гайка М20': 30.0,
+        'Шайба увел. М20': 20.0,
+        'Гвозди 4х100': 3.0,
+        'Гвозди 5х150': 5.0,
+        'Анкер клиновой 10х100': 60.0,
+        'Огнебиозащита (концентрат)': 500.0,
+        'Кисть макловица': 300.0,
+        'Обрешетка 25х100': 150.0,
+        'Металлочерепица Монтеррей, лист 4.93 м (65.0 м²)': 4000.0,
+        'Металлочерепица Монтеррей, лист 2.15 м (25.0 м²)': 1800.0,
+        'Металлочерепица Монтеррей, лист 3.81 м (80.0 м²)': 3200.0,
+        'Утеплитель 200мм': 300.0,
+        'Конек 2м': 600.0,
+        'Торцевая планка 2м': 500.0,
+        'Карнизная планка 2м': 500.0,
+        'Снегозадержатель 3м': 1500.0,
+      };
+      for (var entry in newMaterials.entries) {
+        if (!currentPrices.containsKey(entry.key)) currentPrices[entry.key] = entry.value;
+      }
+      await saveMaterialPrices(currentPrices);
+    }
+
+    await prefs.setInt('db_version', 6);
   }
 
   // --- БЭКАП ---

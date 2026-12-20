@@ -527,12 +527,13 @@ class _ProjectDetailsScreenState extends State<ProjectDetailsScreen> {
             padding: const EdgeInsets.symmetric(horizontal: 16.0),
             child: Column(
               children: [
+                // Договор + Смета-приложение
                 Row(children: [
                   Expanded(
                     child: OutlinedButton.icon(
-                      onPressed: _openActs,
-                      icon: const Icon(Icons.assignment_turned_in_outlined),
-                      label: const Text('Акты КС-2'),
+                      onPressed: _createContract,
+                      icon: const Icon(Icons.description_outlined),
+                      label: const Text('Договор'),
                     ),
                   ),
                   const SizedBox(width: 8),
@@ -545,7 +546,16 @@ class _ProjectDetailsScreenState extends State<ProjectDetailsScreen> {
                   ),
                 ]),
                 const SizedBox(height: 8),
+                // Акты + Поставки
                 Row(children: [
+                  Expanded(
+                    child: OutlinedButton.icon(
+                      onPressed: _openActs,
+                      icon: const Icon(Icons.assignment_turned_in_outlined),
+                      label: const Text('Акты КС-2'),
+                    ),
+                  ),
+                  const SizedBox(width: 8),
                   Expanded(
                     child: OutlinedButton.icon(
                       onPressed: _openSupplies,
@@ -553,7 +563,10 @@ class _ProjectDetailsScreenState extends State<ProjectDetailsScreen> {
                       label: const Text('Поставки'),
                     ),
                   ),
-                  const SizedBox(width: 8),
+                ]),
+                const SizedBox(height: 8),
+                // Поступления
+                Row(children: [
                   Expanded(
                     child: OutlinedButton.icon(
                       onPressed: _openPayments,

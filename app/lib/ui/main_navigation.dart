@@ -42,18 +42,22 @@ class _MainNavigationState extends State<MainNavigation> {
     if (mounted) setState(() => _daysLeft = 30 - passed);
   }
 
-  GlobalKey<NavigatorState>? get _activeNavKey {
-    switch (_currentIndex) {
-      case 0:
-        return _projectsNavigatorKey;
-      case 1:
-        return _calcNavigatorKey;
-      case 2:
-        return _materialsNavigatorKey;
-      case 3:
-        return _worksNavigatorKey;
-      default:
-        return null;
+  GlobalKey<NavigatorState>? _keyForIndex(int index) {
+    switch (index) {
+      case 0: return _projectsNavigatorKey;
+      case 1: return _calcNavigatorKey;
+      case 2: return _materialsNavigatorKey;
+      case 3: return _worksNavigatorKey;
+      default: return null;
+    }
+  }
+
+  void _onTabSelected(int index) {
+    final alreadyActive = _currentIndex == index;
+    setState(() => _currentIndex = index);
+    if (alreadyActive) {
+      _keyForIndex(index)?.currentState?.popUntil((route) => route.isFirst);
+      if (index == 0) _loadProjectsCount();
     }
   }
 
@@ -65,7 +69,7 @@ class _MainNavigationState extends State<MainNavigation> {
     return PopScope(
       canPop: false,
       onPopInvoked: (didPop) async {
-        final key = _activeNavKey;
+        final key = _keyForIndex(_currentIndex);
         if (key != null) {
           if (await key.currentState?.maybePop() ?? false) return;
         }
@@ -131,10 +135,7 @@ class _MainNavigationState extends State<MainNavigation> {
         ),
         bottomNavigationBar: NavigationBar(
           selectedIndex: _currentIndex,
-          onDestinationSelected: (index) {
-            setState(() => _currentIndex = index);
-            if (index == 0) _loadProjectsCount();
-          },
+          onDestinationSelected: _onTabSelected,
           destinations: [
             NavigationDestination(
               icon: Badge(
